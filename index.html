@@ -3,431 +3,597 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>RAVENchat_v15_CORE</title>
+    <title>RAVEN_CORE_v19.1_MONOLITH</title>
     <script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/gun/sea.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        :root { 
-            --bg: #000; 
-            --accent: #ff001c; 
-            --card: rgba(30, 30, 35, 0.6); 
-            --txt: #fff; 
-            --rad: 35px; 
-            --oval: 25px; 
+        :root {
+            --master-bg: #000000;
+            --panel-glass: rgba(18, 18, 22, 0.98);
+            --accent-red: #ff001c;
+            --accent-glow: rgba(255, 0, 28, 0.4);
+            --text-pure: #ffffff;
+            --text-muted: #666666;
+            --border-glass: rgba(255, 255, 255, 0.04);
+            --border-heavy: #1a1a1a;
+            --radius-max: 60px;
+            --radius-mid: 35px;
+            --transition-smooth: all 0.7s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        * { 
-            box-sizing: border-box; 
-            margin: 0; 
-            padding: 0; 
-            font-family: sans-serif; 
-            color: var(--txt); 
-            -webkit-tap-highlight-color: transparent; 
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
         }
-        body { 
-            background: var(--bg); 
-            height: 100vh; 
-            overflow: hidden; 
-            position: fixed; 
-            width: 100%; 
+        body, html {
+            width: 100%; height: 100%;
+            background: var(--master-bg);
+            color: var(--text-pure);
+            overflow: hidden;
+            position: fixed;
         }
-        
-        .bg-grad { 
-            position: fixed; 
-            inset: 0; 
-            background: radial-gradient(circle at center, #5a000a 0%, #000 85%); 
-            z-index: -1; 
+        .nebula {
+            position: fixed; inset: 0; z-index: -1;
+            background: radial-gradient(circle at 50% 50%, #1a0004 0%, #000000 100%);
+            background-size: 200% 200%;
+            animation: nebulaShift 20s infinite alternate linear;
         }
-
-        .layer { 
-            position: absolute; 
-            inset: 0; 
-            display: none; 
-            flex-direction: column; 
-            padding: env(safe-area-inset-top) 20px 20px 20px; 
+        @keyframes nebulaShift {
+            0% { background-position: 0% 0%; transform: scale(1); }
+            100% { background-position: 100% 100%; transform: scale(1.05); }
         }
-        .layer.active { display: flex; z-index: 10; }
-
-        .h1 { font-size: 32px; font-weight: 800; text-align: center; margin-bottom: 10px; }
-        .desc { font-size: 14px; text-align: center; color: #888; margin-bottom: 30px; }
-
-        .inp { 
-            width: 100%; 
-            padding: 18px 0; 
-            background: transparent; 
-            border: none; 
-            border-bottom: 1px solid #444; 
-            font-size: 16px; 
-            margin-bottom: 20px; 
-            outline: none; 
+        .view-frame {
+            position: absolute; inset: 0;
+            padding: env(safe-area-inset-top) 25px calc(env(safe-area-inset-bottom) + 15px);
+            display: none; flex-direction: column;
+            opacity: 0; transform: scale(1.08) translateY(40px);
+            transition: var(--transition-smooth);
         }
-        .inp:focus { border-bottom-color: var(--accent); }
-        
-        .btn { 
-            width: 100%; 
-            padding: 20px; 
-            background: rgba(80, 0, 10, 0.8); 
-            border: 1px solid var(--accent); 
-            border-radius: var(--rad); 
-            font-weight: 700; 
-            cursor: pointer; 
-            text-transform: uppercase; 
+        .view-frame.active {
+            display: flex; opacity: 1; transform: scale(1) translateY(0);
+            z-index: 100;
+        }
+        .hero-title {
+            font-size: 72px; font-weight: 900; text-align: center;
+            letter-spacing: -6px; margin-top: 50px;
+            background: linear-gradient(180deg, #fff 0%, var(--accent-red) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 30px var(--accent-glow));
+        }
+        .hero-sub {
+            font-size: 14px; font-weight: 800; color: var(--text-muted);
+            text-align: center; letter-spacing: 7px;
+            text-transform: uppercase; margin-bottom: 60px;
+        }
+        .ui-field-wrap { width: 100%; margin-bottom: 35px; }
+        .ui-field-label {
+            font-size: 11px; font-weight: 900; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 3px;
+            margin-bottom: 15px; display: block; padding-left: 15px;
+        }
+        .ui-input {
+            width: 100%; background: rgba(255,255,255,0.02);
+            border: 1.5px solid var(--border-heavy);
+            border-radius: 20px; padding: 22px 25px;
+            font-size: 20px; color: #fff;
             transition: 0.3s;
         }
-        .btn:active { background: var(--accent); transform: scale(0.98); }
-
-        .h-main { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; height: 60px; }
-        .h-group { display: flex; gap: 8px; }
-        .pill { 
-            background: var(--card); 
-            padding: 10px 18px; 
-            border-radius: 20px; 
-            font-size: 11px; 
-            font-weight: 900; 
-            border: 1px solid #222; 
-            backdrop-filter: blur(10px);
+        .ui-input:focus {
+            border-color: var(--accent-red);
+            background: rgba(255,0,28,0.05);
         }
-
-        .chat-card { 
-            padding: 15px; 
-            background: var(--card); 
-            border-radius: var(--oval); 
-            border: 1px solid #1a1a1c; 
-            display: flex; 
-            align-items: center; 
-            gap: 15px; 
-            margin-bottom: 10px; 
-            backdrop-filter: blur(15px); 
+        .ui-btn-primary {
+            width: 100%; padding: 28px;
+            background: linear-gradient(135deg, #70000a 0%, #2b0004 100%);
+            border: 2px solid var(--accent-red);
+            border-radius: var(--radius-max);
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: var(--transition-smooth);
         }
-        .ava { 
-            width: 50px; 
-            height: 50px; 
-            border-radius: 50%; 
-            background: #111; 
-            overflow: hidden; 
-            position: relative; 
-            border: 1px solid #333; 
-            flex-shrink: 0;
+        .ui-btn-primary:active { transform: scale(0.95); }
+        .ui-btn-text {
+            font-size: 17px; font-weight: 900; color: #fff;
+            text-transform: uppercase; letter-spacing: 7px;
         }
-        .ava img { width: 100%; height: 100%; object-fit: cover; }
-        .status { 
-            width: 12px; 
-            height: 12px; 
-            border-radius: 50%; 
-            position: absolute; 
-            bottom: 2px; 
-            right: 2px; 
-            border: 2px solid #000; 
-            background: #444; 
+        .ui-scroll-container {
+            flex: 1; overflow-y: auto;
+            scrollbar-width: none;
+            mask-image: linear-gradient(to bottom, transparent, black 5%, black 95%, transparent);
+            -webkit-mask-image: linear-gradient(to bottom, transparent, black 5%, black 95%, transparent);
         }
-        .status.on { background: #00ff41; box-shadow: 0 0 8px #00ff41; }
-
-        .scroller { flex: 1; overflow-y: auto; padding-right: 5px; display: flex; flex-direction: column; }
-        .msg { 
-            max-width: 80%; 
-            padding: 14px 18px; 
-            margin-bottom: 10px; 
-            border-radius: var(--oval); 
-            font-size: 15px; 
-            line-height: 1.4; 
-            border: 1px solid #1a1a1c; 
+        .ui-scroll-container::-webkit-scrollbar { display: none; }
+        .mesh-node-card {
+            background: var(--panel-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-mid);
+            padding: 28px; margin-bottom: 20px;
+            display: flex; align-items: center; gap: 25px;
+            backdrop-filter: blur(40px);
+            transition: 0.3s;
         }
-        .msg.me { align-self: flex-end; background: #2b0004; border-bottom-right-radius: 5px; border-color: #4d0008; }
-        .msg.peer { align-self: flex-start; background: #111; border-bottom-left-radius: 5px; }
-
-        .entry { padding: 15px 0; display: flex; gap: 10px; align-items: center; }
-        .entry input { 
-            flex: 1; 
-            background: var(--card); 
-            border: 1px solid #222; 
-            padding: 18px 25px; 
-            border-radius: var(--rad); 
-            outline: none; 
+        .mesh-node-card:active { transform: scale(0.97); border-color: var(--accent-red); }
+        .node-avatar-wrapper {
+            width: 85px; height: 85px; border-radius: 50%;
+            background: #0a0a0c; border: 3px solid var(--border-heavy);
+            position: relative; flex-shrink: 0;
         }
-
-        .acc-menu { 
-            position: fixed; 
-            inset: 0; 
-            background: rgba(0,0,0,0.95); 
-            z-index: 500; 
-            display: none; 
-            flex-direction: column; 
-            justify-content: center; 
-            padding: 40px; 
-            backdrop-filter: blur(10px);
+        .node-avatar-wrapper img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+        .node-status-indicator {
+            width: 22px; height: 22px; border-radius: 50%;
+            background: #1a1a1c; position: absolute; bottom: 2px; right: 2px;
+            border: 5px solid #000; transition: 0.6s;
         }
-        .acc-box { 
-            padding: 20px; 
-            background: #111; 
-            border-radius: var(--oval); 
-            border: 1px solid #222; 
-            margin-bottom: 15px; 
-            text-align: center; 
-            font-weight: 700; 
+        .node-status-indicator.online { background: #00ff41; box-shadow: 0 0 20px #00ff41; }
+        .node-info { flex: 1; min-width: 0; }
+        .node-name { font-size: 22px; font-weight: 800; color: #fff; overflow: hidden; text-overflow: ellipsis; }
+        .node-meta { font-size: 11px; color: var(--text-muted); letter-spacing: 2px; }
+        .chat-stream { display: flex; flex-direction: column; gap: 15px; padding: 20px 5px; }
+        .bubble {
+            max-width: 85%; padding: 24px 30px; font-size: 16px;
+            line-height: 1.6; position: relative;
+            animation: bubblePop 0.5s var(--transition-smooth);
         }
-
-        #toast { 
-            position: fixed; 
-            bottom: 30px; 
-            left: 50%; 
-            transform: translateX(-50%); 
-            background: #fff; 
-            color: #000; 
-            padding: 10px 20px; 
-            border-radius: 20px; 
-            font-size: 11px; 
-            font-weight: 900; 
-            z-index: 1000; 
-            display: none; 
+        @keyframes bubblePop {
+            0% { opacity: 0; transform: scale(0.8) translateY(20px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
         }
+        .msg-sent {
+            align-self: flex-end; background: #3d0006;
+            border: 1.5px solid #7a000c; border-radius: 35px 35px 8px 35px;
+        }
+        .msg-received {
+            align-self: flex-start; background: #131316;
+            border: 1.5px solid #222; border-radius: 35px 35px 35px 8px;
+        }
+        .sys-toast {
+            position: fixed; top: -120px; left: 50%; transform: translateX(-50%);
+            background: #fff; color: #000; padding: 20px 50px;
+            border-radius: 60px; font-weight: 900; z-index: 5000;
+            transition: 0.8s cubic-bezier(0.2, 1, 0.3, 1);
+        }
+        .view-header {
+            display: flex; align-items: center; justify-content: space-between;
+            height: 100px; border-bottom: 1px solid var(--border-heavy);
+            margin-bottom: 20px;
+        }
+        .back-btn { background: none; border: none; font-size: 35px; color: #fff; cursor: pointer; }
+        .chat-input-area {
+            display: flex; align-items: center; gap: 15px;
+            padding: 20px 0; border-top: 1px solid var(--border-heavy);
+        }
+        .chat-input {
+            flex: 1; background: #0a0a0c; border: 1.5px solid var(--border-heavy);
+            border-radius: 40px; padding: 22px 30px; color: #fff; font-size: 18px;
+        }
+        .send-btn {
+            width: 75px; height: 75px; background: var(--accent-red);
+            border: none; border-radius: 50%; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .config-ava-big {
+            width: 180px; height: 180px; border-radius: 50%;
+            border: 4px solid var(--accent-red); position: relative;
+            margin: 0 auto 40px; cursor: pointer;
+        }
+        .config-ava-big img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+        .config-overlay {
+            position: absolute; inset: 0; background: rgba(0,0,0,0.6);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 10px; font-weight: 900; letter-spacing: 2px;
+            opacity: 0; transition: 0.3s; border-radius: 50%;
+        }
+        .config-ava-big:hover .config-overlay { opacity: 1; }
     </style>
 </head>
 <body>
-    <div class="bg-grad"></div>
-    <div id="toast">NULL_MSG</div>
-
-    <div id="acc-ov" class="acc-menu" onclick="R.UI.acc(false)">
-        <h3 style="text-align:center; margin-bottom:30px; letter-spacing:2px;">NODES_ACTIVE</h3>
-        <div id="acc-list"></div>
-        <button class="btn" style="border-color:#8a2be2; margin-top:20px;" onclick="R.Auth.out()">WIPE_LOCAL_DATA</button>
-    </div>
-
-    <section id="l-auth" class="layer active">
+    <div class="nebula"></div>
+    <div id="sys-toast" class="sys-toast">SYSTEM_ONLINE</div>
+    <section id="view-auth" class="view-frame active">
         <div style="margin: auto 0;">
-            <h1 class="h1" id="t-auth">Логин</h1>
-            <p class="desc" id="d-auth">С возвращением!</p>
-            <input type="text" id="ai" class="inp" placeholder="Юзернейм (@raven)">
-            <input type="password" id="pi" class="inp" placeholder="Мастер-ключ (8+ символов)">
-            <button class="btn" id="b-auth" onclick="R.Auth.go()">Log In</button>
-            <div style="display:flex; justify-content:space-between; margin-top:20px;">
-                <span style="font-size:12px; color:#666;" id="sw-q">Нету аккаунта?</span>
-                <span style="font-size:12px; color:var(--accent); font-weight:800;" onclick="R.Auth.sw()" id="sw-btn">Зарегистрироваться</span>
+            <h1 class="hero-title">RAVEN</h1>
+            <p class="hero-sub">P2P Encryption Node</p>
+            <div class="ui-field-wrap">
+                <label class="ui-field-label">Node Address</label>
+                <input type="text" id="auth-u" class="ui-input" placeholder="node_alias">
             </div>
+            <div class="ui-field-wrap" id="reg-extra" style="display:none;">
+                <label class="ui-field-label">Public Identity</label>
+                <input type="text" id="auth-n" class="ui-input" placeholder="Display Name">
+            </div>
+            <div class="ui-field-wrap">
+                <label class="ui-field-label">Private RSA Key</label>
+                <input type="password" id="auth-p" class="ui-input" placeholder="••••••••••••">
+            </div>
+            <button class="ui-btn-primary" onclick="Core.Actions.Auth()">
+                <span class="ui-btn-text">Initialize Node</span>
+            </button>
+            <p style="text-align:center; margin-top:40px; font-size:12px; color:var(--accent-red); font-weight:900; cursor:pointer;" onclick="UI.SwitchMode()">
+                SWITCH_AUTH_MODE
+            </p>
+        </div>
+    </section>
+    <section id="view-list" class="view-frame">
+        <header class="view-header">
+            <div style="font-weight:900; letter-spacing:5px; font-size:13px; color:var(--accent-red);">NETWORK_MESH</div>
+            <div class="node-avatar-wrapper" style="width:55px; height:55px;" onclick="UI.GoTo('view-set')">
+                <img id="my-ava-mini" src="">
+            </div>
+        </header>
+        <div id="mesh-container" class="ui-scroll-container"></div>
+    </section>
+        <section id="view-chat" class="view-frame">
+        <header class="view-header">
+            <button class="back-btn" onclick="UI.GoTo('view-list')">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            </button>
+            <div style="display:flex; align-items:center; gap:15px; flex:1; justify-content:center;">
+                <div class="node-avatar-wrapper" style="width:45px; height:45px; border-width:2px;">
+                    <img id="peer-ava-chat" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+                </div>
+                <div style="display:flex; flex-direction:column;">
+                    <div id="peer-name-chat" style="font-weight:900; font-size:18px; letter-spacing:-0.5px;">Node Connection</div>
+                    <div id="peer-status-chat" style="font-size:9px; color:var(--accent-red); font-weight:800; letter-spacing:1px; text-transform:uppercase;">Encrypted_Link</div>
+                </div>
+            </div>
+            <div style="width:45px; display:flex; justify-content:flex-end;">
+                <div style="width:8px; height:8px; background:var(--accent-red); border-radius:50%; box-shadow:0 0 10px var(--accent-red);"></div>
+            </div>
+        </header>
+
+        <div id="chat-messages" class="ui-scroll-container chat-stream">
+            <div style="margin:auto; text-align:center; padding:40px; color:var(--text-muted); font-size:11px; letter-spacing:2px; text-transform:uppercase;">
+                End-to-End Encryption Active<br>No messages stored on servers
+            </div>
+        </div>
+
+        <div class="chat-input-area">
+            <div style="flex:1; position:relative; display:flex; align-items:center;">
+                <input type="text" id="chat-in" class="chat-input" placeholder="Write encrypted message..." onkeypress="if(event.key==='Enter') Core.Actions.Send()">
+                <div style="position:absolute; right:20px; color:var(--text-muted); font-size:10px; font-weight:900;">AES-256</div>
+            </div>
+            <button class="send-btn" onclick="Core.Actions.Send()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+            </button>
         </div>
     </section>
 
-    <section id="l-list" class="layer">
-        <header class="h-main">
-            <div class="h-group">
-                <div class="pill">RAVENCHAT</div>
-                <div class="pill" style="opacity:0.4;">ПОИСК</div>
-                <div class="pill" onclick="R.UI.go('l-set')">SET</div>
+    <section id="view-set" class="view-frame">
+        <h3 style="font-weight:900; letter-spacing:8px; font-size:12px; text-align:center; margin:40px 0; color:var(--text-muted);">NODE_CONFIGURATION_v19.1</h3>
+        <div style="display:flex; flex-direction:column; align-items:center; padding-bottom:50px;">
+            <div class="config-ava-big" onclick="document.getElementById('f-up').click()">
+                <img id="set-ava-preview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+                <div class="config-overlay">UPLOAD_AVATAR</div>
             </div>
-            <div class="ava" onclick="R.UI.acc(true)"><img id="m-ava"></div>
-        </header>
-        <div id="n-list" class="scroller"></div>
-    </section>
-
-    <section id="l-set" class="layer">
-        <header class="h-main">
-            <div class="pill" onclick="R.UI.go('l-list')">НАЗАД</div>
-            <div style="font-weight:900;">SETTINGS</div>
-            <div style="width:40px;"></div>
-        </header>
-        <div class="scroller" style="align-items:center;">
-            <div class="ava" style="width:120px; height:120px; border:2px solid var(--accent); margin-bottom:20px;" onclick="document.getElementById('f-p').click()">
-                <img id="s-ava">
-            </div>
-            <input type="file" id="f-p" hidden accept="image/*" onchange="R.Sys.file(this)">
-            <input type="text" id="s-nick" class="inp" style="text-align:center;" placeholder="Никнейм">
-            <input type="text" id="s-alias" class="inp" style="text-align:center; opacity:0.5;" readonly>
+            <input type="file" id="f-up" hidden accept="image/*" onchange="Core.System.HandleImage(this)">
             
-            <p style="font-size:10px; color:#555; margin-bottom:10px;">ВЫБОР ЯЗЫКА / LANGUAGE</p>
-            <div style="display:flex; gap:10px; margin-bottom:30px;">
-                <div class="pill" id="l-ru" onclick="R.Sys.lang('ru')">RU</div>
-                <div class="pill" id="l-ua" onclick="R.Sys.lang('ua')">UA</div>
-                <div class="pill" id="l-en" onclick="R.Sys.lang('en')">EN</div>
+            <div class="ui-field-wrap" style="max-width:400px; margin:0 auto 35px; width:100%;">
+                <label class="ui-field-label">Display Alias (Public)</label>
+                <input type="text" id="set-nick" class="ui-input" style="text-align:center; font-weight:900; letter-spacing:1px;">
             </div>
-            <button class="btn" onclick="R.Sys.save()">SAVE_CHANGES</button>
-        </div>
-    </section>
 
-    <section id="l-chat" class="layer">
-        <header class="h-main">
-            <div class="pill" onclick="R.UI.go('l-list')">←</div>
-            <div id="c-target" style="font-weight:900;">...</div>
-            <div style="width:40px;"></div>
-        </header>
-        <div id="c-stream" class="scroller"></div>
-        <div class="entry">
-            <input type="text" id="mi" placeholder="Write message...">
-            <button onclick="R.Msg.send()" style="width:60px; height:60px; border-radius:50%; background:var(--accent); border:none; font-size:20px;">➹</button>
+            <div style="width:100%; max-width:400px; display:flex; flex-direction:column; gap:15px;">
+                <button class="ui-btn-primary" onclick="Core.System.SaveProfile()">
+                    <span class="ui-btn-text">Update Identity</span>
+                </button>
+                <button class="ui-btn-primary" style="background:none; border-color:#222; margin-top:10px;" onclick="Core.System.Logout()">
+                    <span class="ui-btn-text" style="color:var(--text-muted); font-size:11px; letter-spacing:3px;">Terminate Session</span>
+                </button>
+            </div>
+
+            <div style="margin-top:60px; padding:20px; border:1px solid #111; border-radius:20px; width:100%; max-width:400px;">
+                <div style="font-size:9px; color:var(--text-muted); margin-bottom:10px; font-weight:800; letter-spacing:1px;">TECHNICAL_INFO</div>
+                <div id="node-pub-info" style="font-family:monospace; font-size:9px; color:#444; word-break:break-all; line-height:1.4;">Connecting to Mesh...</div>
+            </div>
         </div>
     </section>
 
     <script>
-        const peers = ['https://gun-manhattan.herokuapp.com/gun', 'https://gun-us.herokuapp.com/gun'];
-        const gun = Gun({ peers, localStorage: false, indexedDB: true });
+        /* CORE CONFIGURATION & CONSTANTS */
+        const APP_VERSION = "19.1.0_HEAVY";
+        const PEERS = [
+            'https://gun-manhattan.herokuapp.com/gun',
+            'https://gun-us.herokuapp.com/gun',
+            'https://gun-eu.herokuapp.com/gun'
+        ];
+
+        /* INITIALIZE P2P ENGINE */
+        const gun = Gun({ 
+            peers: PEERS, 
+            localStorage: false, 
+            indexedDB: true,
+            retry: 10000 
+        });
+
         const user = gun.user().recall({localStorage: true});
 
-        const R = {
-            st: { target: null, isReg: false, ln: 'ru', tempImg: null },
-            
-            Auth: {
-                sw: () => {
-                    R.st.isReg = !R.st.isReg;
-                    document.getElementById('t-auth').innerText = R.st.isReg ? 'Регистрация' : 'Логин';
-                    document.getElementById('d-auth').innerText = R.st.isReg ? 'Давай создадим аккаунт' : 'С возвращением!';
-                    document.getElementById('b-auth').innerText = R.st.isReg ? 'Sign Up' : 'Log In';
-                    document.getElementById('sw-q').innerText = R.st.isReg ? 'Имеешь аккаунт?' : 'Нету аккаунта?';
-                    document.getElementById('sw-btn').innerText = R.st.isReg ? 'Войти' : 'Зарегистрироваться';
-                },
-                go: async () => {
-                    const a = document.getElementById('ai').value.trim();
-                    const p = document.getElementById('pi').value.trim();
-                    if(!a || p.length < 8) return R.UI.tst("ERR: DATA_INVALID");
+        /* MAIN LOGIC CONTROLLER */
+        const Core = {
+            state: { 
+                regMode: false, 
+                targetPub: null, 
+                myNick: '', 
+                myImg: null,
+                isBooted: false,
+                chatCache: new Set()
+            },
+
+            Actions: {
+                Auth: async () => {
+                    const uInput = document.getElementById('auth-u');
+                    const pInput = document.getElementById('auth-p');
+                    const nInput = document.getElementById('auth-n');
+
+                    const u = uInput.value.trim().toLowerCase();
+                    const p = pInput.value.trim();
+                    const n = nInput.value.trim();
+
+                    if(!u || p.length < 8) {
+                        uInput.style.borderColor = 'var(--accent-red)';
+                        pInput.style.borderColor = 'var(--accent-red)';
+                        return UI.Toast("ERR: KEY_TOO_SHORT_MIN_8");
+                    }
+
+                    UI.Toast("COMPUTING_AUTH_HASH...");
                     
-                    const h = await SEA.work(p, a);
-                    R.Auth.store(a, h);
-                    
-                    if(R.st.isReg) {
-                        user.create(a, h, d => d.err ? R.UI.tst(d.err) : user.auth(a, h, R.Sys.init));
-                    } else {
-                        user.auth(a, h, d => d.err ? R.UI.tst("AUTH_FAILED") : R.Sys.init());
-                    }
-                },
-                store: (a, h) => {
-                    let nodes = JSON.parse(localStorage.getItem('rvn_nodes') || '[]');
-                    if(!nodes.find(x => x.a === a)) {
-                        if(nodes.length >= 3) nodes.shift();
-                        nodes.push({a, h});
-                        localStorage.setItem('rvn_nodes', JSON.stringify(nodes));
-                    }
-                },
-                out: () => { user.leave(); localStorage.clear(); location.reload(); }
-            },
-
-            Sys: {
-                init: () => {
-                    R.UI.go('l-list');
-                    user.get('profile').once(d => {
-                        if(d) {
-                            document.getElementById('m-ava').src = d.img || '';
-                            document.getElementById('s-ava').src = d.img || '';
-                            document.getElementById('s-nick').value = d.nick || user.is.alias;
-                            document.getElementById('s-alias').value = "@" + user.is.alias;
-                            R.st.tempImg = d.img;
-                        }
-                    });
-                    R.Sys.heartbeat();
-                    setInterval(R.Sys.heartbeat, 30000);
-                },
-                heartbeat: () => {
-                    if(!user.is) return;
-                    gun.get('rvn_v15_mesh').get(user.is.pub).put({
-                        a: user.is.alias,
-                        n: document.getElementById('s-nick').value || user.is.alias,
-                        i: R.st.tempImg || null,
-                        t: Date.now()
-                    });
-                },
-                file: (el) => {
-                    const f = el.files[0];
-                    if(f.size > 100000) return R.UI.tst("ERR: IMAGE_TOO_BIG");
-                    const r = new FileReader();
-                    r.onloadend = () => {
-                        R.st.tempImg = r.result;
-                        document.getElementById('s-ava').src = r.result;
-                    };
-                    r.readAsDataURL(f);
-                },
-                save: () => {
-                    const n = document.getElementById('s-nick').value;
-                    user.get('profile').put({ nick: n, img: R.st.tempImg });
-                    R.Sys.heartbeat();
-                    R.UI.tst("PROFILE_SAVED");
-                    R.UI.go('l-list');
-                },
-                lang: (l) => {
-                    R.st.ln = l;
-                    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
-                    document.getElementById('l-'+l).classList.add('active');
-                }
-            },
-
-            Msg: {
-                send: async () => {
-                    const inp = document.getElementById('mi'), t = R.st.target;
-                    if(!inp.value || !t) return;
-                    const secret = await SEA.secret(user._.sea, t);
-                    const enc = await SEA.encrypt(inp.value, secret);
-                    user.get('m_v15').get(t).set({ d: enc, f: user.is.pub, t: Date.now() });
-                    inp.value = '';
-                },
-                listen: (p) => {
-                    const stream = document.getElementById('c-stream');
-                    stream.innerHTML = '';
-                    gun.user(p).get('m_v15').get(user.is.pub).map().once(async m => {
-                        const s = await SEA.secret(user._.sea, p);
-                        const d = await SEA.decrypt(m.d, s);
-                        if(d) R.UI.drw(d, false);
-                    });
-                    user.get('m_v15').get(p).map().once(async m => {
-                        const s = await SEA.secret(user._.sea, p);
-                        const d = await SEA.decrypt(m.d, s);
-                        if(d) R.UI.drw(d, true);
-                    });
-                }
-            },
-
-            UI: {
-                go: (id) => {
-                    document.querySelectorAll('.layer').forEach(x => x.classList.remove('active'));
-                    document.getElementById(id).classList.add('active');
-                    if(id === 'l-list') R.UI.sync();
-                },
-                tst: (m) => {
-                    const t = document.getElementById('toast');
-                    t.innerText = m; t.style.display = 'block';
-                    setTimeout(() => t.style.display = 'none', 2000);
-                },
-                drw: (txt, me) => {
-                    const s = document.getElementById('c-stream');
-                    const b = document.createElement('div');
-                    b.className = `msg ${me?'me':'peer'}`;
-                    b.innerText = txt;
-                    s.appendChild(b);
-                    s.scrollTop = s.scrollHeight;
-                },
-                acc: (show) => {
-                    const ov = document.getElementById('acc-ov');
-                    ov.style.display = show ? 'flex' : 'none';
-                    if(show) {
-                        const l = JSON.parse(localStorage.getItem('rvn_nodes') || '[]');
-                        document.getElementById('acc-list').innerHTML = l.map(n => 
-                            `<div class="acc-box" onclick="user.auth('${n.a}','${n.h}', R.Sys.init)">NODE: ${n.a}</div>`
-                        ).join('');
-                    }
-                },
-                sync: () => {
-                    const list = document.getElementById('n-list');
-                    list.innerHTML = '';
-                    gun.get('rvn_v15_mesh').map().on((d, k) => {
-                        if(!d || k === user.is.pub || document.getElementById('p-'+k)) return;
-                        const c = document.createElement('div');
-                        c.className = 'chat-card'; c.id = 'p-'+k;
-                        const online = d.t > Date.now() - 60000;
-                        c.innerHTML = `
-                            <div class="ava"><img src="${d.i||''}"> <div class="status ${online?'on':''}"></div></div>
-                            <div>
-                                <b style="font-size:17px;">${d.n||d.a}</b><br>
-                                <small style="opacity:0.4; font-size:10px;">NODE_${k.slice(0,8)}</small>
-                            </div>`;
-                        c.onclick = () => {
-                            R.st.target = k;
-                            document.getElementById('c-target').innerText = d.n||d.a;
-                            R.UI.go('l-chat');
-                            R.Msg.listen(k);
+                    try {
+                        /* PBKDF2 HASHING FOR RSA GENERATION */
+                        const hash = await SEA.work(p, u);
+                        
+                        const authCallback = (response) => {
+                            if(response.err) {
+                                UI.Toast("AUTH_ERROR: " + response.err.toUpperCase());
+                                console.error("[CORE] Auth Fail:", response.err);
+                            } else {
+                                if(n) user.get('profile').put({name: n, v: APP_VERSION, ts: Date.now()});
+                                UI.Toast("NODE_IDENTIFIED_SUCCESS");
+                                Core.System.Boot();
+                            }
                         };
-                        list.appendChild(c);
+
+                        if(Core.state.regMode) {
+                            UI.Toast("CREATING_NEW_IDENTITY...");
+                            user.create(u, hash, (regResponse) => {
+                                if(regResponse.err) {
+                                    return UI.Toast("NODE_EXISTS: USE_LOGIN");
+                                }
+                                user.auth(u, hash, authCallback);
+                            });
+                        } else {
+                            UI.Toast("VERIFYING_CREDENTIALS...");
+                            user.auth(u, hash, authCallback);
+                        }
+                    } catch (cryptoError) {
+                        UI.Toast("CRYPTO_ENGINE_CRASH");
+                        console.error("[CORE] Critical SEA Error:", cryptoError);
+                    }
+                }
+            }
+        };
+                    System: {
+                Boot: () => {
+                    if(Core.state.isBooted) return;
+                    Core.state.isBooted = true;
+                    UI.GoTo('view-list');
+                    UI.Toast("NODE_ONLINE_V19.1");
+                    user.get('profile').on(d => {
+                        if(!d) return;
+                        Core.state.myNick = d.name;
+                        Core.state.myImg = d.img;
+                        document.getElementById('my-ava-mini').src = d.img || '';
+                        document.getElementById('set-ava-preview').src = d.img || '';
+                        document.getElementById('set-nick').value = d.name || '';
+                        document.getElementById('node-pub-info').innerText = "PUB_KEY: " + user.is.pub;
                     });
+                    Core.System.Pulse();
+                    setInterval(Core.System.Pulse, 15000);
+                    UI.SyncMesh();
+                },
+                Pulse: () => {
+                    if(!user.is) return;
+                    gun.get('raven_mesh_v19_1').get(user.is.pub).put({
+                        name: Core.state.myNick || user.is.alias,
+                        img: Core.state.myImg,
+                        last: Date.now(),
+                        pub: user.is.pub,
+                        v: APP_VERSION
+                    });
+                },
+                HandleImage: (input) => {
+                    const file = input.files[0];
+                    if(!file) return;
+                    if(file.size > 200000) return UI.Toast("ERR: IMAGE_TOO_LARGE_MAX_200KB");
+                    UI.Toast("OPTIMIZING_IMAGE...");
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        const img = new Image();
+                        img.src = reader.result;
+                        img.onload = () => {
+                            const canvas = document.createElement('canvas');
+                            const ctx = canvas.getContext('2d');
+                            const maxW = 200, maxH = 200;
+                            let w = img.width, h = img.height;
+                            if (w > h) { if (w > maxW) { h *= maxW / w; w = maxW; } }
+                            else { if (h > maxH) { w *= maxH / h; h = maxH; } }
+                            canvas.width = w; canvas.height = h;
+                            ctx.drawImage(img, 0, 0, w, h);
+                            Core.state.myImg = canvas.toDataURL('image/jpeg', 0.7);
+                            document.getElementById('set-ava-preview').src = Core.state.myImg;
+                            UI.Toast("IMAGE_READY");
+                        };
+                    };
+                    reader.readAsDataURL(file);
+                },
+                SaveProfile: () => {
+                    const newNick = document.getElementById('set-nick').value.trim();
+                    if(!newNick) return UI.Toast("ERR: EMPTY_ALIAS");
+                    user.get('profile').put({
+                        name: newNick,
+                        img: Core.state.myImg,
+                        updated: Date.now()
+                    });
+                    UI.Toast("IDENTITY_SYNCHRONIZED");
+                    setTimeout(() => UI.GoTo('view-list'), 1000);
+                },
+                Logout: () => {
+                    UI.Toast("TERMINATING_SESSION...");
+                    user.leave();
+                    setTimeout(() => location.reload(), 1500);
+                },
+                Send: async () => {
+                    const input = document.getElementById('chat-in');
+                    const rawText = input.value.trim();
+                    if(!rawText || !Core.state.targetPub) return;
+                    try {
+                        UI.Toast("ENCRYPTING...");
+                        const secret = await SEA.secret(user._.sea, Core.state.targetPub);
+                        const encrypted = await SEA.encrypt(rawText, secret);
+                        const msgId = Gun.text.random(16);
+                        user.get('inbox_v19_1').get(Core.state.targetPub).get(msgId).put({
+                            body: encrypted,
+                            from: user.is.pub,
+                            time: Date.now(),
+                            id: msgId
+                        });
+                        input.value = '';
+                        UI.Toast("SENT_SECURELY");
+                        const box = document.getElementById('chat-messages');
+                        box.scrollTop = box.scrollHeight;
+                    } catch(e) {
+                        UI.Toast("CRYPTO_FAILURE");
+                        console.error(e);
+                    }
+                }
+            },
+            Interface: {
+                RenderBubble: (text, isMe, id) => {
+                    if(document.getElementById('msg-' + id)) return;
+                    const container = document.getElementById('chat-messages');
+                    const b = document.createElement('div');
+                    b.id = 'msg-' + id;
+                    b.className = `bubble ${isMe ? 'msg-sent' : 'msg-received'}`;
+                    b.innerHTML = `
+                        <div style="font-size:15px; word-break:break-word;">${text}</div>
+                        <div style="font-size:8px; opacity:0.5; margin-top:8px; text-align:right;">
+                            ${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                        </div>
+                    `;
+                    container.appendChild(b);
+                    container.scrollTop = container.scrollHeight;
+                }
+            }
+        };
+                    UI: {
+                GoTo: (id) => {
+                    const views = document.querySelectorAll('.view-frame');
+                    views.forEach(v => {
+                        v.classList.remove('active');
+                        v.style.display = 'none';
+                    });
+                    const target = document.getElementById(id);
+                    target.style.display = 'flex';
+                    setTimeout(() => target.classList.add('active'), 50);
+                },
+
+                Toast: (msg) => {
+                    const t = document.getElementById('sys-toast');
+                    t.innerText = `[SYS] ${msg}`;
+                    t.style.top = '40px';
+                    setTimeout(() => { t.style.top = '-120px'; }, 3500);
+                },
+
+                SwitchMode: () => {
+                    Core.state.regMode = !Core.state.regMode;
+                    const extra = document.getElementById('reg-extra');
+                    extra.style.display = Core.state.regMode ? 'block' : 'none';
+                    UI.Toast(Core.state.regMode ? "MODE: IDENTITY_CREATE" : "MODE: NODE_AUTH");
+                },
+
+                SyncMesh: () => {
+                    const container = document.getElementById('mesh-container');
+                    console.log("[CORE] Mesh Sync Started...");
+                    
+                    gun.get('raven_mesh_v19_1').map().on((data, pub) => {
+                        if(!data || pub === user.is.pub) return;
+                        
+                        let card = document.getElementById('n-' + pub);
+                        if(!card) {
+                            card = document.createElement('div');
+                            card.id = 'n-' + pub;
+                            card.className = 'mesh-node-card';
+                            container.appendChild(card);
+                        }
+
+                        const isOnline = data.last > (Date.now() - 40000);
+                        card.innerHTML = `
+                            <div class="node-avatar-wrapper">
+                                <img src="${data.img || 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='}">
+                                <div class="node-status-indicator ${isOnline ? 'online' : ''}"></div>
+                            </div>
+                            <div class="node-info">
+                                <div class="node-name">${data.name || 'Anonymous Node'}</div>
+                                <div class="node-meta">ID: ${pub.slice(0,12)}... • V${data.v || '19.1'}</div>
+                            </div>
+                            <div style="font-size:10px; color:var(--accent-red); font-weight:900;">${isOnline ? 'LIVE' : 'OFF'}</div>
+                        `;
+
+                        card.onclick = () => {
+                            Core.state.targetPub = pub;
+                            document.getElementById('peer-name-chat').innerText = data.name || 'Peer';
+                            document.getElementById('peer-ava-chat').src = data.img || '';
+                            UI.GoTo('view-chat');
+                            UI.ListenChat(pub);
+                        };
+                    });
+                },
+
+                ListenChat: (peerPub) => {
+                    const box = document.getElementById('chat-messages');
+                    box.innerHTML = '<div style="text-align:center; padding:20px; font-size:10px; color:#333;">SECURE_HANDSHAKE_COMPLETED</div>';
+                    
+                    const messageHandler = async (msg, id) => {
+                        if(!msg || !msg.body || Core.state.chatCache.has(id)) return;
+                        Core.state.chatCache.add(id);
+
+                        try {
+                            const secret = await SEA.secret(user._.sea, peerPub);
+                            const decrypted = await SEA.decrypt(msg.body, secret);
+                            
+                            if(decrypted) {
+                                Core.Interface.RenderBubble(
+                                    decrypted, 
+                                    msg.from === user.is.pub, 
+                                    id
+                                );
+                            }
+                        } catch(e) {
+                            console.error("[CRYPTO] Decryption Error:", e);
+                        }
+                    };
+
+                    // Слушаем входящие от собеседника и свои отправленные
+                    user.get('inbox_v19_1').get(peerPub).map().once(messageHandler);
+                    gun.user(peerPub).get('inbox_v19_1').get(user.is.pub).map().once(messageHandler);
                 }
             }
         };
 
-        window.onload = () => { 
-            if(user.is) R.Sys.init(); 
-            else R.Sys.lang('ru');
-        };
+        /* ПРОВЕРКА СОСТОЯНИЯ ПРИ ЗАГРУЗКЕ */
+        window.addEventListener('DOMContentLoaded', () => {
+            console.log("[RAVEN] System Initializing...");
+            if(user.is) {
+                Core.System.Boot();
+            } else {
+                UI.Toast("WAITING_FOR_NODE_IDENTITY");
+            }
+        });
     </script>
 </body>
 </html>
