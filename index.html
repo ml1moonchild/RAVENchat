@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>RAVENchat_v15_CORE</title>
+    <script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gun/sea.js"></script>
+    <style>
+        :root { 
+            --bg: #000; 
+            --accent: #ff001c; 
+            --card: rgba(30, 30, 35, 0.6); 
+            --txt: #fff; 
+            --rad: 35px; 
+            --oval: 25px; 
+        }
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            font-family: sans-serif; 
+            color: var(--txt); 
+            -webkit-tap-highlight-color: transparent; 
+        }
+        body { 
+            background: var(--bg); 
+            height: 100vh; 
+            overflow: hidden; 
+            position: fixed; 
+            width: 100%; 
+        }
+        
+        .bg-grad { 
+            position: fixed; 
+            inset: 0; 
+            background: radial-gradient(circle at center, #5a000a 0%, #000 85%); 
+            z-index: -1; 
+        }
+
+        .layer { 
+            position: absolute; 
+            inset: 0; 
+            display: none; 
+            flex-direction: column; 
+            padding: env(safe-area-inset-top) 20px 20px 20px; 
+        }
+        .layer.active { display: flex; z-index: 10; }
+
+        .h1 { font-size: 32px; font-weight: 800; text-align: center; margin-bottom: 10px; }
+        .desc { font-size: 14px; text-align: center; color: #888; margin-bottom: 30px; }
+
+        .inp { 
+            width: 100%; 
+            padding: 18px 0; 
+            background: transparent; 
+            border: none; 
+            border-bottom: 1px solid #444; 
+            font-size: 16px; 
+            margin-bottom: 20px; 
+            outline: none; 
+        }
+        .inp:focus { border-bottom-color: var(--accent); }
+        
+        .btn { 
+            width: 100%; 
+            padding: 20px; 
+            background: rgba(80, 0, 10, 0.8); 
+            border: 1px solid var(--accent); 
+            border-radius: var(--rad); 
+            font-weight: 700; 
+            cursor: pointer; 
+            text-transform: uppercase; 
+            transition: 0.3s;
+        }
+        .btn:active { background: var(--accent); transform: scale(0.98); }
+
+        .h-main { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; height: 60px; }
+        .h-group { display: flex; gap: 8px; }
+        .pill { 
+            background: var(--card); 
+            padding: 10px 18px; 
+            border-radius: 20px; 
+            font-size: 11px; 
+            font-weight: 900; 
+            border: 1px solid #222; 
+            backdrop-filter: blur(10px);
+        }
+
+        .chat-card { 
+            padding: 15px; 
+            background: var(--card); 
+            border-radius: var(--oval); 
+            border: 1px solid #1a1a1c; 
+            display: flex; 
+            align-items: center; 
+            gap: 15px; 
+            margin-bottom: 10px; 
+            backdrop-filter: blur(15px); 
+        }
+        .ava { 
+            width: 50px; 
+            height: 50px; 
+            border-radius: 50%; 
+            background: #111; 
+            overflow: hidden; 
+            position: relative; 
+            border: 1px solid #333; 
+            flex-shrink: 0;
+        }
+        .ava img { width: 100%; height: 100%; object-fit: cover; }
+        .status { 
+            width: 12px; 
+            height: 12px; 
+            border-radius: 50%; 
+            position: absolute; 
+            bottom: 2px; 
+            right: 2px; 
+            border: 2px solid #000; 
+            background: #444; 
+        }
+        .status.on { background: #00ff41; box-shadow: 0 0 8px #00ff41; }
+
+        .scroller { flex: 1; overflow-y: auto; padding-right: 5px; display: flex; flex-direction: column; }
+        .msg { 
+            max-width: 80%; 
+            padding: 14px 18px; 
+            margin-bottom: 10px; 
+            border-radius: var(--oval); 
+            font-size: 15px; 
+            line-height: 1.4; 
+            border: 1px solid #1a1a1c; 
+        }
+        .msg.me { align-self: flex-end; background: #2b0004; border-bottom-right-radius: 5px; border-color: #4d0008; }
+        .msg.peer { align-self: flex-start; background: #111; border-bottom-left-radius: 5px; }
+
+        .entry { padding: 15px 0; display: flex; gap: 10px; align-items: center; }
+        .entry input { 
+            flex: 1; 
+            background: var(--card); 
+            border: 1px solid #222; 
+            padding: 18px 25px; 
+            border-radius: var(--rad); 
+            outline: none; 
+        }
+
+        .acc-menu { 
+            position: fixed; 
+            inset: 0; 
+            background: rgba(0,0,0,0.95); 
+            z-index: 500; 
+            display: none; 
+            flex-direction: column; 
+            justify-content: center; 
+            padding: 40px; 
+            backdrop-filter: blur(10px);
+        }
+        .acc-box { 
+            padding: 20px; 
+            background: #111; 
+            border-radius: var(--oval); 
+            border: 1px solid #222; 
+            margin-bottom: 15px; 
+            text-align: center; 
+            font-weight: 700; 
+        }
+
+        #toast { 
+            position: fixed; 
+            bottom: 30px; 
+            left: 50%; 
+            transform: translateX(-50%); 
+            background: #fff; 
+            color: #000; 
+            padding: 10px 20px; 
+            border-radius: 20px; 
+            font-size: 11px; 
+            font-weight: 900; 
+            z-index: 1000; 
+            display: none; 
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grad"></div>
+    <div id="toast">NULL_MSG</div>
+
+    <div id="acc-ov" class="acc-menu" onclick="R.UI.acc(false)">
+        <h3 style="text-align:center; margin-bottom:30px; letter-spacing:2px;">NODES_ACTIVE</h3>
+        <div id="acc-list"></div>
+        <button class="btn" style="border-color:#8a2be2; margin-top:20px;" onclick="R.Auth.out()">WIPE_LOCAL_DATA</button>
+    </div>
+
+    <section id="l-auth" class="layer active">
+        <div style="margin: auto 0;">
+            <h1 class="h1" id="t-auth">Логин</h1>
+            <p class="desc" id="d-auth">С возвращением!</p>
+            <input type="text" id="ai" class="inp" placeholder="Юзернейм (@raven)">
+            <input type="password" id="pi" class="inp" placeholder="Мастер-ключ (8+ символов)">
+            <button class="btn" id="b-auth" onclick="R.Auth.go()">Log In</button>
+            <div style="display:flex; justify-content:space-between; margin-top:20px;">
+                <span style="font-size:12px; color:#666;" id="sw-q">Нету аккаунта?</span>
+                <span style="font-size:12px; color:var(--accent); font-weight:800;" onclick="R.Auth.sw()" id="sw-btn">Зарегистрироваться</span>
+            </div>
+        </div>
+    </section>
+
+    <section id="l-list" class="layer">
+        <header class="h-main">
+            <div class="h-group">
+                <div class="pill">RAVENCHAT</div>
+                <div class="pill" style="opacity:0.4;">ПОИСК</div>
+                <div class="pill" onclick="R.UI.go('l-set')">SET</div>
+            </div>
+            <div class="ava" onclick="R.UI.acc(true)"><img id="m-ava"></div>
+        </header>
+        <div id="n-list" class="scroller"></div>
+    </section>
+
+    <section id="l-set" class="layer">
+        <header class="h-main">
+            <div class="pill" onclick="R.UI.go('l-list')">НАЗАД</div>
+            <div style="font-weight:900;">SETTINGS</div>
+            <div style="width:40px;"></div>
+        </header>
+        <div class="scroller" style="align-items:center;">
+            <div class="ava" style="width:120px; height:120px; border:2px solid var(--accent); margin-bottom:20px;" onclick="document.getElementById('f-p').click()">
+                <img id="s-ava">
+            </div>
+            <input type="file" id="f-p" hidden accept="image/*" onchange="R.Sys.file(this)">
+            <input type="text" id="s-nick" class="inp" style="text-align:center;" placeholder="Никнейм">
+            <input type="text" id="s-alias" class="inp" style="text-align:center; opacity:0.5;" readonly>
+            
+            <p style="font-size:10px; color:#555; margin-bottom:10px;">ВЫБОР ЯЗЫКА / LANGUAGE</p>
+            <div style="display:flex; gap:10px; margin-bottom:30px;">
+                <div class="pill" id="l-ru" onclick="R.Sys.lang('ru')">RU</div>
+                <div class="pill" id="l-ua" onclick="R.Sys.lang('ua')">UA</div>
+                <div class="pill" id="l-en" onclick="R.Sys.lang('en')">EN</div>
+            </div>
+            <button class="btn" onclick="R.Sys.save()">SAVE_CHANGES</button>
+        </div>
+    </section>
+
+    <section id="l-chat" class="layer">
+        <header class="h-main">
+            <div class="pill" onclick="R.UI.go('l-list')">←</div>
+            <div id="c-target" style="font-weight:900;">...</div>
+            <div style="width:40px;"></div>
+        </header>
+        <div id="c-stream" class="scroller"></div>
+        <div class="entry">
+            <input type="text" id="mi" placeholder="Write message...">
+            <button onclick="R.Msg.send()" style="width:60px; height:60px; border-radius:50%; background:var(--accent); border:none; font-size:20px;">➹</button>
+        </div>
+    </section>
+
+    <script>
+        const peers = ['https://gun-manhattan.herokuapp.com/gun', 'https://gun-us.herokuapp.com/gun'];
+        const gun = Gun({ peers, localStorage: false, indexedDB: true });
+        const user = gun.user().recall({localStorage: true});
+
+        const R = {
+            st: { target: null, isReg: false, ln: 'ru', tempImg: null },
+            
+            Auth: {
+                sw: () => {
+                    R.st.isReg = !R.st.isReg;
+                    document.getElementById('t-auth').innerText = R.st.isReg ? 'Регистрация' : 'Логин';
+                    document.getElementById('d-auth').innerText = R.st.isReg ? 'Давай создадим аккаунт' : 'С возвращением!';
+                    document.getElementById('b-auth').innerText = R.st.isReg ? 'Sign Up' : 'Log In';
+                    document.getElementById('sw-q').innerText = R.st.isReg ? 'Имеешь аккаунт?' : 'Нету аккаунта?';
+                    document.getElementById('sw-btn').innerText = R.st.isReg ? 'Войти' : 'Зарегистрироваться';
+                },
+                go: async () => {
+                    const a = document.getElementById('ai').value.trim();
+                    const p = document.getElementById('pi').value.trim();
+                    if(!a || p.length < 8) return R.UI.tst("ERR: DATA_INVALID");
+                    
+                    const h = await SEA.work(p, a);
+                    R.Auth.store(a, h);
+                    
+                    if(R.st.isReg) {
+                        user.create(a, h, d => d.err ? R.UI.tst(d.err) : user.auth(a, h, R.Sys.init));
+                    } else {
+                        user.auth(a, h, d => d.err ? R.UI.tst("AUTH_FAILED") : R.Sys.init());
+                    }
+                },
+                store: (a, h) => {
+                    let nodes = JSON.parse(localStorage.getItem('rvn_nodes') || '[]');
+                    if(!nodes.find(x => x.a === a)) {
+                        if(nodes.length >= 3) nodes.shift();
+                        nodes.push({a, h});
+                        localStorage.setItem('rvn_nodes', JSON.stringify(nodes));
+                    }
+                },
+                out: () => { user.leave(); localStorage.clear(); location.reload(); }
+            },
+
+            Sys: {
+                init: () => {
+                    R.UI.go('l-list');
+                    user.get('profile').once(d => {
+                        if(d) {
+                            document.getElementById('m-ava').src = d.img || '';
+                            document.getElementById('s-ava').src = d.img || '';
+                            document.getElementById('s-nick').value = d.nick || user.is.alias;
+                            document.getElementById('s-alias').value = "@" + user.is.alias;
+                            R.st.tempImg = d.img;
+                        }
+                    });
+                    R.Sys.heartbeat();
+                    setInterval(R.Sys.heartbeat, 30000);
+                },
+                heartbeat: () => {
+                    if(!user.is) return;
+                    gun.get('rvn_v15_mesh').get(user.is.pub).put({
+                        a: user.is.alias,
+                        n: document.getElementById('s-nick').value || user.is.alias,
+                        i: R.st.tempImg || null,
+                        t: Date.now()
+                    });
+                },
+                file: (el) => {
+                    const f = el.files[0];
+                    if(f.size > 100000) return R.UI.tst("ERR: IMAGE_TOO_BIG");
+                    const r = new FileReader();
+                    r.onloadend = () => {
+                        R.st.tempImg = r.result;
+                        document.getElementById('s-ava').src = r.result;
+                    };
+                    r.readAsDataURL(f);
+                },
+                save: () => {
+                    const n = document.getElementById('s-nick').value;
+                    user.get('profile').put({ nick: n, img: R.st.tempImg });
+                    R.Sys.heartbeat();
+                    R.UI.tst("PROFILE_SAVED");
+                    R.UI.go('l-list');
+                },
+                lang: (l) => {
+                    R.st.ln = l;
+                    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+                    document.getElementById('l-'+l).classList.add('active');
+                }
+            },
+
+            Msg: {
+                send: async () => {
+                    const inp = document.getElementById('mi'), t = R.st.target;
+                    if(!inp.value || !t) return;
+                    const secret = await SEA.secret(user._.sea, t);
+                    const enc = await SEA.encrypt(inp.value, secret);
+                    user.get('m_v15').get(t).set({ d: enc, f: user.is.pub, t: Date.now() });
+                    inp.value = '';
+                },
+                listen: (p) => {
+                    const stream = document.getElementById('c-stream');
+                    stream.innerHTML = '';
+                    gun.user(p).get('m_v15').get(user.is.pub).map().once(async m => {
+                        const s = await SEA.secret(user._.sea, p);
+                        const d = await SEA.decrypt(m.d, s);
+                        if(d) R.UI.drw(d, false);
+                    });
+                    user.get('m_v15').get(p).map().once(async m => {
+                        const s = await SEA.secret(user._.sea, p);
+                        const d = await SEA.decrypt(m.d, s);
+                        if(d) R.UI.drw(d, true);
+                    });
+                }
+            },
+
+            UI: {
+                go: (id) => {
+                    document.querySelectorAll('.layer').forEach(x => x.classList.remove('active'));
+                    document.getElementById(id).classList.add('active');
+                    if(id === 'l-list') R.UI.sync();
+                },
+                tst: (m) => {
+                    const t = document.getElementById('toast');
+                    t.innerText = m; t.style.display = 'block';
+                    setTimeout(() => t.style.display = 'none', 2000);
+                },
+                drw: (txt, me) => {
+                    const s = document.getElementById('c-stream');
+                    const b = document.createElement('div');
+                    b.className = `msg ${me?'me':'peer'}`;
+                    b.innerText = txt;
+                    s.appendChild(b);
+                    s.scrollTop = s.scrollHeight;
+                },
+                acc: (show) => {
+                    const ov = document.getElementById('acc-ov');
+                    ov.style.display = show ? 'flex' : 'none';
+                    if(show) {
+                        const l = JSON.parse(localStorage.getItem('rvn_nodes') || '[]');
+                        document.getElementById('acc-list').innerHTML = l.map(n => 
+                            `<div class="acc-box" onclick="user.auth('${n.a}','${n.h}', R.Sys.init)">NODE: ${n.a}</div>`
+                        ).join('');
+                    }
+                },
+                sync: () => {
+                    const list = document.getElementById('n-list');
+                    list.innerHTML = '';
+                    gun.get('rvn_v15_mesh').map().on((d, k) => {
+                        if(!d || k === user.is.pub || document.getElementById('p-'+k)) return;
+                        const c = document.createElement('div');
+                        c.className = 'chat-card'; c.id = 'p-'+k;
+                        const online = d.t > Date.now() - 60000;
+                        c.innerHTML = `
+                            <div class="ava"><img src="${d.i||''}"> <div class="status ${online?'on':''}"></div></div>
+                            <div>
+                                <b style="font-size:17px;">${d.n||d.a}</b><br>
+                                <small style="opacity:0.4; font-size:10px;">NODE_${k.slice(0,8)}</small>
+                            </div>`;
+                        c.onclick = () => {
+                            R.st.target = k;
+                            document.getElementById('c-target').innerText = d.n||d.a;
+                            R.UI.go('l-chat');
+                            R.Msg.listen(k);
+                        };
+                        list.appendChild(c);
+                    });
+                }
+            }
+        };
+
+        window.onload = () => { 
+            if(user.is) R.Sys.init(); 
+            else R.Sys.lang('ru');
+        };
+    </script>
+</body>
+</html>
