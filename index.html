@@ -3,597 +3,748 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>RAVEN_CORE_v19.1_MONOLITH</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#000000">
+    <title>RAVEN_ULTIMATE_CORE_v19.1</title>
+    
     <script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/gun/sea.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gun/lib/then.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gun/lib/radix.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gun/lib/radisk.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gun/lib/store.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gun/lib/rindexed.js"></script>
+    
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
     <style>
+        /* ==========================================================================
+           1. CORE VARIABLES & NORMALIZATION
+           ========================================================================== */
         :root {
-            --master-bg: #000000;
-            --panel-glass: rgba(18, 18, 22, 0.98);
-            --accent-red: #ff001c;
-            --accent-glow: rgba(255, 0, 28, 0.4);
-            --text-pure: #ffffff;
-            --text-muted: #666666;
-            --border-glass: rgba(255, 255, 255, 0.04);
-            --border-heavy: #1a1a1a;
-            --radius-max: 60px;
-            --radius-mid: 35px;
-            --transition-smooth: all 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+            --bg-deep: #000000;
+            --bg-core: #0a0002;
+            --bg-glow: #4a0006;
+            --accent-primary: #ff001c;
+            --accent-hover: #ff334b;
+            --accent-dim: #2b0004;
+            --text-high: #ffffff;
+            --text-med: #b3b3b3;
+            --text-low: #666666;
+            --text-muted: #333333;
+            --border-light: rgba(255, 255, 255, 0.15);
+            --border-focus: rgba(255, 255, 255, 0.8);
+            --border-dark: #1a1a1e;
+            --panel-bg: #111113;
+            --panel-bg-alpha: rgba(17, 17, 19, 0.85);
+            --radius-sm: 8px;
+            --radius-md: 20px;
+            --radius-lg: 30px;
+            --radius-pill: 50px;
+            --shadow-glow: 0 8px 32px rgba(255, 0, 28, 0.2);
+            --shadow-base: 0 4px 12px rgba(0, 0, 0, 0.5);
+            --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-smooth: 0.4s cubic-bezier(0.2, 1, 0.3, 1);
+            --safe-top: env(safe-area-inset-top, 20px);
+            --safe-bottom: env(safe-area-inset-bottom, 20px);
         }
+
         * {
-            margin: 0; padding: 0; box-sizing: border-box;
-            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
             outline: none;
             -webkit-tap-highlight-color: transparent;
         }
+        
         body, html {
-            width: 100%; height: 100%;
-            background: var(--master-bg);
-            color: var(--text-pure);
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-deep);
+            color: var(--text-high);
             overflow: hidden;
             position: fixed;
+            overscroll-behavior-y: none;
         }
-        .nebula {
-            position: fixed; inset: 0; z-index: -1;
-            background: radial-gradient(circle at 50% 50%, #1a0004 0%, #000000 100%);
-            background-size: 200% 200%;
-            animation: nebulaShift 20s infinite alternate linear;
+
+        /* ==========================================================================
+           2. BACKGROUND & AMBIENT EFFECTS
+           ========================================================================== */
+        .ambient-layer {
+            position: fixed;
+            inset: -50%;
+            z-index: -1;
+            background: radial-gradient(circle at center, var(--bg-glow) 0%, var(--bg-deep) 60%);
+            background-size: 100% 100%;
+            animation: breathe 15s infinite alternate ease-in-out;
+            opacity: 0.7;
+            pointer-events: none;
         }
-        @keyframes nebulaShift {
-            0% { background-position: 0% 0%; transform: scale(1); }
-            100% { background-position: 100% 100%; transform: scale(1.05); }
+        @keyframes breathe {
+            0% { transform: scale(1); opacity: 0.6; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 0.6; }
         }
-        .view-frame {
-            position: absolute; inset: 0;
-            padding: env(safe-area-inset-top) 25px calc(env(safe-area-inset-bottom) + 15px);
-            display: none; flex-direction: column;
-            opacity: 0; transform: scale(1.08) translateY(40px);
-            transition: var(--transition-smooth);
+
+        /* ==========================================================================
+           3. LAYOUT & VIEW CONTROLLER
+           ========================================================================== */
+        .view-container {
+            position: absolute;
+            inset: 0;
+            padding: var(--safe-top) 24px calc(var(--safe-bottom) + 20px);
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.98) translateY(10px);
+            transition: opacity var(--transition-smooth), transform var(--transition-smooth);
+            z-index: 10;
         }
-        .view-frame.active {
-            display: flex; opacity: 1; transform: scale(1) translateY(0);
+        .view-container.active {
+            opacity: 1;
+            pointer-events: all;
+            transform: scale(1) translateY(0);
             z-index: 100;
         }
-        .hero-title {
-            font-size: 72px; font-weight: 900; text-align: center;
-            letter-spacing: -6px; margin-top: 50px;
-            background: linear-gradient(180deg, #fff 0%, var(--accent-red) 100%);
+
+        /* ==========================================================================
+           4. GLOBAL COMPONENTS
+           ========================================================================== */
+        /* Header Nav */
+        .global-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: calc(80px + var(--safe-top));
+            padding-top: var(--safe-top);
+            padding-left: 20px;
+            padding-right: 20px;
+            display: none;
+            align-items: center;
+            z-index: 1000;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, transparent 100%);
+            backdrop-filter: blur(5px);
+        }
+        .header-btn {
+            background: var(--border-dark);
+            border: 1px solid rgba(255,255,255,0.05);
+            padding: 10px 18px;
+            border-radius: var(--radius-pill);
+            color: var(--text-high);
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-right: 8px;
+            cursor: pointer;
+            box-shadow: var(--shadow-base);
+            transition: var(--transition-fast);
+        }
+        .header-btn:active { transform: scale(0.95); background: #222; }
+        .header-btn.dimmed { color: var(--text-low); background: transparent; box-shadow: none; border-color: transparent; }
+        
+        .header-profile-wrap {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--panel-bg);
+            margin-left: auto;
+            border: 2px solid var(--accent-primary);
+            overflow: hidden;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(255,0,28,0.2);
+            transition: var(--transition-fast);
+        }
+        .header-profile-wrap:active { transform: scale(0.9); }
+        .header-profile-wrap img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* Typography */
+        .heading-hero {
+            font-size: clamp(48px, 12vw, 72px);
+            font-weight: 900;
+            line-height: 0.95;
+            letter-spacing: -3px;
+            margin-top: auto;
+            margin-bottom: 15px;
+            background: linear-gradient(180deg, #ffffff 0%, #a0a0a0 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 0 30px var(--accent-glow));
         }
-        .hero-sub {
-            font-size: 14px; font-weight: 800; color: var(--text-muted);
-            text-align: center; letter-spacing: 7px;
-            text-transform: uppercase; margin-bottom: 60px;
+        .text-subtitle { font-size: 16px; font-weight: 400; color: var(--text-med); margin-bottom: 8px; }
+        .text-micro { font-size: 11px; color: var(--text-low); letter-spacing: 0.5px; margin-bottom: 40px; text-transform: uppercase; }
+
+        /* Form Elements */
+        .form-group { width: 100%; margin-bottom: 25px; position: relative; }
+        .form-label {
+            position: absolute;
+            top: -10px;
+            left: 0;
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--accent-primary);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            opacity: 0;
+            transform: translateY(5px);
+            transition: var(--transition-fast);
         }
-        .ui-field-wrap { width: 100%; margin-bottom: 35px; }
-        .ui-field-label {
-            font-size: 11px; font-weight: 900; color: var(--text-muted);
-            text-transform: uppercase; letter-spacing: 3px;
-            margin-bottom: 15px; display: block; padding-left: 15px;
+        .form-input:focus ~ .form-label, .form-input:not(:placeholder-shown) ~ .form-label {
+            opacity: 1;
+            transform: translateY(0);
         }
-        .ui-input {
-            width: 100%; background: rgba(255,255,255,0.02);
-            border: 1.5px solid var(--border-heavy);
-            border-radius: 20px; padding: 22px 25px;
-            font-size: 20px; color: #fff;
-            transition: 0.3s;
+        .form-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            border-bottom: 1.5px solid var(--border-light);
+            padding: 12px 0;
+            color: var(--text-high);
+            font-size: 18px;
+            font-weight: 300;
+            transition: border-color var(--transition-fast);
+            border-radius: 0; /* iOS fix */
         }
-        .ui-input:focus {
-            border-color: var(--accent-red);
-            background: rgba(255,0,28,0.05);
+        .form-input:focus { border-bottom-color: var(--border-focus); }
+        .form-input::placeholder { color: var(--text-low); font-weight: 300; }
+
+        /* Buttons */
+        .btn-primary {
+            width: 100%;
+            padding: 20px;
+            background: var(--accent-dim);
+            border: 1px solid rgba(255,0,28,0.2);
+            border-radius: var(--radius-pill);
+            color: var(--text-high);
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: var(--shadow-glow);
+            transition: all var(--transition-fast);
+            position: relative;
+            overflow: hidden;
         }
-        .ui-btn-primary {
-            width: 100%; padding: 28px;
-            background: linear-gradient(135deg, #70000a 0%, #2b0004 100%);
-            border: 2px solid var(--accent-red);
-            border-radius: var(--radius-max);
-            cursor: pointer; display: flex; align-items: center; justify-content: center;
+        .btn-primary::after {
+            content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            transform: skewX(-20deg); transition: 0.5s;
+        }
+        .btn-primary:active { transform: scale(0.97); background: var(--accent-primary); }
+        .btn-primary:active::after { left: 150%; }
+
+        .btn-text {
+            background: none; border: none; color: var(--text-med); font-size: 13px; font-weight: 600;
+            margin-top: 30px; text-align: center; width: 100%; cursor: pointer; padding: 10px;
+        }
+        .btn-text span { color: var(--text-high); }
+
+        /* Lists & Scrolling */
+        .scroller-y {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+            padding-top: calc(80px + var(--safe-top));
+            padding-bottom: 40px;
+        }
+        .scroller-y::-webkit-scrollbar { display: none; }
+
+        /* ==========================================================================
+           5. SPECIFIC VIEWS: MESH LIST
+           ========================================================================== */
+        .peer-card {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+        .peer-card:active { transform: scale(0.98); background: rgba(255,255,255,0.05); border-color: var(--border-light); }
+        
+        .peer-avatar-wrapper {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: var(--border-dark);
+            position: relative;
+            border: 1px solid #333;
+        }
+        .peer-avatar-wrapper img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+        
+        .peer-status-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #222;
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            border: 3px solid var(--bg-deep);
             transition: var(--transition-smooth);
         }
-        .ui-btn-primary:active { transform: scale(0.95); }
-        .ui-btn-text {
-            font-size: 17px; font-weight: 900; color: #fff;
-            text-transform: uppercase; letter-spacing: 7px;
+        .peer-status-dot.is-online { background: #00ff41; box-shadow: 0 0 10px #00ff41; }
+        .peer-status-dot.is-away { background: #ffaa00; }
+
+        .peer-info { flex: 1; min-width: 0; }
+        .peer-name { font-weight: 700; font-size: 16px; color: var(--text-high); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .peer-key { font-size: 11px; color: var(--text-low); font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* ==========================================================================
+           6. SPECIFIC VIEWS: CHAT ENGINE
+           ========================================================================== */
+        .chat-header-bar {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-dark);
+            margin-bottom: 10px;
         }
-        .ui-scroll-container {
-            flex: 1; overflow-y: auto;
-            scrollbar-width: none;
-            mask-image: linear-gradient(to bottom, transparent, black 5%, black 95%, transparent);
-            -webkit-mask-image: linear-gradient(to bottom, transparent, black 5%, black 95%, transparent);
+        .btn-back { background: none; border: none; color: var(--text-high); font-size: 28px; cursor: pointer; padding: 0 10px 0 0; }
+        .chat-header-name { font-weight: 800; font-size: 18px; letter-spacing: -0.5px; }
+        .chat-header-sub { font-size: 11px; color: var(--text-med); font-family: monospace; }
+
+        .chat-feed {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding-bottom: 20px;
         }
-        .ui-scroll-container::-webkit-scrollbar { display: none; }
-        .mesh-node-card {
-            background: var(--panel-glass);
-            border: 1px solid var(--border-glass);
-            border-radius: var(--radius-mid);
-            padding: 28px; margin-bottom: 20px;
-            display: flex; align-items: center; gap: 25px;
-            backdrop-filter: blur(40px);
-            transition: 0.3s;
+        
+        .message-bubble {
+            max-width: 82%;
+            padding: 16px 20px;
+            border-radius: var(--radius-md);
+            font-size: 15px;
+            line-height: 1.45;
+            position: relative;
+            word-wrap: break-word;
+            animation: bubbleIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            opacity: 0;
+            transform: translateY(15px) scale(0.95);
         }
-        .mesh-node-card:active { transform: scale(0.97); border-color: var(--accent-red); }
-        .node-avatar-wrapper {
-            width: 85px; height: 85px; border-radius: 50%;
-            background: #0a0a0c; border: 3px solid var(--border-heavy);
-            position: relative; flex-shrink: 0;
+        @keyframes bubbleIn { to { opacity: 1; transform: translateY(0) scale(1); } }
+        
+        .message-bubble.is-mine {
+            align-self: flex-end;
+            background: var(--accent-dim);
+            border: 1px solid #4a0006;
+            border-bottom-right-radius: 4px;
+            color: #fff;
         }
-        .node-avatar-wrapper img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-        .node-status-indicator {
-            width: 22px; height: 22px; border-radius: 50%;
-            background: #1a1a1c; position: absolute; bottom: 2px; right: 2px;
-            border: 5px solid #000; transition: 0.6s;
+        .message-bubble.is-peer {
+            align-self: flex-start;
+            background: var(--border-dark);
+            border: 1px solid #2a2a2f;
+            border-bottom-left-radius: 4px;
+            color: #e0e0e0;
         }
-        .node-status-indicator.online { background: #00ff41; box-shadow: 0 0 20px #00ff41; }
-        .node-info { flex: 1; min-width: 0; }
-        .node-name { font-size: 22px; font-weight: 800; color: #fff; overflow: hidden; text-overflow: ellipsis; }
-        .node-meta { font-size: 11px; color: var(--text-muted); letter-spacing: 2px; }
-        .chat-stream { display: flex; flex-direction: column; gap: 15px; padding: 20px 5px; }
-        .bubble {
-            max-width: 85%; padding: 24px 30px; font-size: 16px;
-            line-height: 1.6; position: relative;
-            animation: bubblePop 0.5s var(--transition-smooth);
+        .message-meta {
+            font-size: 9px;
+            color: rgba(255,255,255,0.4);
+            margin-top: 5px;
+            text-align: right;
+            display: block;
         }
-        @keyframes bubblePop {
-            0% { opacity: 0; transform: scale(0.8) translateY(20px); }
-            100% { opacity: 1; transform: scale(1) translateY(0); }
+
+        .chat-input-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px 0;
+            background: var(--bg-deep);
+            border-top: 1px solid var(--border-dark);
+            position: relative;
         }
-        .msg-sent {
-            align-self: flex-end; background: #3d0006;
-            border: 1.5px solid #7a000c; border-radius: 35px 35px 8px 35px;
+        .chat-text-input {
+            flex: 1;
+            background: var(--border-dark);
+            border: 1px solid #333;
+            border-radius: var(--radius-pill);
+            padding: 16px 24px;
+            color: #fff;
+            font-size: 15px;
+            transition: var(--transition-fast);
         }
-        .msg-received {
-            align-self: flex-start; background: #131316;
-            border: 1.5px solid #222; border-radius: 35px 35px 35px 8px;
+        .chat-text-input:focus { border-color: var(--text-med); background: #222; }
+        .chat-send-btn {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--shadow-glow);
+            transition: var(--transition-fast);
+        }
+        .chat-send-btn:active { transform: scale(0.9); }
+        .chat-send-btn svg { width: 20px; height: 20px; fill: #fff; transform: translateX(2px); }
+
+        /* ==========================================================================
+           7. SYSTEM UI (TOASTS, LOADERS)
+           ========================================================================== */
+        .sys-toast-container {
+            position: fixed;
+            top: calc(var(--safe-top) + 10px);
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            z-index: 9999;
+            pointer-events: none;
         }
         .sys-toast {
-            position: fixed; top: -120px; left: 50%; transform: translateX(-50%);
-            background: #fff; color: #000; padding: 20px 50px;
-            border-radius: 60px; font-weight: 900; z-index: 5000;
-            transition: 0.8s cubic-bezier(0.2, 1, 0.3, 1);
+            background: var(--text-high);
+            color: var(--bg-deep);
+            padding: 14px 28px;
+            border-radius: var(--radius-pill);
+            font-weight: 800;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+            animation: toastSlide 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            opacity: 0;
+            transform: translateY(-20px) scale(0.9);
         }
-        .view-header {
-            display: flex; align-items: center; justify-content: space-between;
-            height: 100px; border-bottom: 1px solid var(--border-heavy);
-            margin-bottom: 20px;
+        .sys-toast.error { background: var(--accent-primary); color: #fff; }
+        .sys-toast.success { background: #00ff41; color: #000; }
+        @keyframes toastSlide { to { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes toastFadeOut { to { opacity: 0; transform: translateY(-20px) scale(0.9); } }
+
+        /* Loader Overlay */
+        #loader-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 10000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: var(--transition-smooth);
         }
-        .back-btn { background: none; border: none; font-size: 35px; color: #fff; cursor: pointer; }
-        .chat-input-area {
-            display: flex; align-items: center; gap: 15px;
-            padding: 20px 0; border-top: 1px solid var(--border-heavy);
+        #loader-overlay.active { opacity: 1; pointer-events: all; }
+        .spinner {
+            width: 40px; height: 40px; border: 3px solid rgba(255,0,28,0.2);
+            border-top-color: var(--accent-primary); border-radius: 50%;
+            animation: spin 1s linear infinite; margin-bottom: 20px;
         }
-        .chat-input {
-            flex: 1; background: #0a0a0c; border: 1.5px solid var(--border-heavy);
-            border-radius: 40px; padding: 22px 30px; color: #fff; font-size: 18px;
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Settings View Specific */
+        .settings-avatar-edit {
+            width: 140px; height: 140px; border-radius: 50%; background: var(--border-dark);
+            margin: 40px auto; border: 2px dashed var(--text-low); display: flex; align-items: center;
+            justify-content: center; position: relative; overflow: hidden; cursor: pointer; transition: 0.3s;
         }
-        .send-btn {
-            width: 75px; height: 75px; background: var(--accent-red);
-            border: none; border-radius: 50%; cursor: pointer;
-            display: flex; align-items: center; justify-content: center;
-        }
-        .config-ava-big {
-            width: 180px; height: 180px; border-radius: 50%;
-            border: 4px solid var(--accent-red); position: relative;
-            margin: 0 auto 40px; cursor: pointer;
-        }
-        .config-ava-big img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-        .config-overlay {
-            position: absolute; inset: 0; background: rgba(0,0,0,0.6);
-            display: flex; align-items: center; justify-content: center;
-            font-size: 10px; font-weight: 900; letter-spacing: 2px;
-            opacity: 0; transition: 0.3s; border-radius: 50%;
-        }
-        .config-ava-big:hover .config-overlay { opacity: 1; }
+        .settings-avatar-edit:hover { border-color: var(--accent-primary); }
+        .settings-avatar-edit img { width: 100%; height: 100%; object-fit: cover; z-index: 2; position: relative; }
+        .settings-avatar-edit::after { content: '+ ФОТО'; position: absolute; z-index: 1; color: var(--text-med); font-weight: 700; font-size: 12px; }
+
     </style>
 </head>
 <body>
-    <div class="nebula"></div>
-    <div id="sys-toast" class="sys-toast">SYSTEM_ONLINE</div>
-    <section id="view-auth" class="view-frame active">
-        <div style="margin: auto 0;">
-            <h1 class="hero-title">RAVEN</h1>
-            <p class="hero-sub">P2P Encryption Node</p>
-            <div class="ui-field-wrap">
-                <label class="ui-field-label">Node Address</label>
-                <input type="text" id="auth-u" class="ui-input" placeholder="node_alias">
-            </div>
-            <div class="ui-field-wrap" id="reg-extra" style="display:none;">
-                <label class="ui-field-label">Public Identity</label>
-                <input type="text" id="auth-n" class="ui-input" placeholder="Display Name">
-            </div>
-            <div class="ui-field-wrap">
-                <label class="ui-field-label">Private RSA Key</label>
-                <input type="password" id="auth-p" class="ui-input" placeholder="••••••••••••">
-            </div>
-            <button class="ui-btn-primary" onclick="Core.Actions.Auth()">
-                <span class="ui-btn-text">Initialize Node</span>
-            </button>
-            <p style="text-align:center; margin-top:40px; font-size:12px; color:var(--accent-red); font-weight:900; cursor:pointer;" onclick="UI.SwitchMode()">
-                SWITCH_AUTH_MODE
-            </p>
-        </div>
-    </section>
-    <section id="view-list" class="view-frame">
-        <header class="view-header">
-            <div style="font-weight:900; letter-spacing:5px; font-size:13px; color:var(--accent-red);">NETWORK_MESH</div>
-            <div class="node-avatar-wrapper" style="width:55px; height:55px;" onclick="UI.GoTo('view-set')">
-                <img id="my-ava-mini" src="">
-            </div>
-        </header>
-        <div id="mesh-container" class="ui-scroll-container"></div>
-    </section>
-        <section id="view-chat" class="view-frame">
-        <header class="view-header">
-            <button class="back-btn" onclick="UI.GoTo('view-list')">
-                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-            </button>
-            <div style="display:flex; align-items:center; gap:15px; flex:1; justify-content:center;">
-                <div class="node-avatar-wrapper" style="width:45px; height:45px; border-width:2px;">
-                    <img id="peer-ava-chat" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
-                </div>
-                <div style="display:flex; flex-direction:column;">
-                    <div id="peer-name-chat" style="font-weight:900; font-size:18px; letter-spacing:-0.5px;">Node Connection</div>
-                    <div id="peer-status-chat" style="font-size:9px; color:var(--accent-red); font-weight:800; letter-spacing:1px; text-transform:uppercase;">Encrypted_Link</div>
-                </div>
-            </div>
-            <div style="width:45px; display:flex; justify-content:flex-end;">
-                <div style="width:8px; height:8px; background:var(--accent-red); border-radius:50%; box-shadow:0 0 10px var(--accent-red);"></div>
-            </div>
-        </header>
 
-        <div id="chat-messages" class="ui-scroll-container chat-stream">
-            <div style="margin:auto; text-align:center; padding:40px; color:var(--text-muted); font-size:11px; letter-spacing:2px; text-transform:uppercase;">
-                End-to-End Encryption Active<br>No messages stored on servers
+    <div class="ambient-layer"></div>
+
+    <div id="toast-rack" class="sys-toast-container"></div>
+    <div id="loader-overlay">
+        <div class="spinner"></div>
+        <div id="loader-text" style="font-size:12px; font-weight:700; letter-spacing:2px; color:#fff;">ОБРАБОТКА...</div>
+    </div>
+
+    <header id="global-nav" class="global-header">
+        <button class="header-btn" onclick="RavenApp.UI.navigate('view-mesh')">RAVEN MESH</button>
+        <button class="header-btn dimmed" onclick="RavenApp.UI.toast('ГЛОБАЛЬНЫЙ ПОИСК В РАЗРАБОТКЕ', 'normal')">ПОИСК</button>
+        <div class="header-profile-wrap" onclick="RavenApp.UI.navigate('view-settings')">
+            <img id="nav-my-avatar" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Me">
+        </div>
+    </header>
+
+    <section id="view-login" class="view-container active">
+        <div style="margin-top: auto; margin-bottom: 40px;">
+            <h1 class="heading-hero">С<br>возвращением.</h1>
+            <p class="text-micro">АВТОРИЗАЦИЯ В СЕТИ RAVEN v19.1</p>
+        </div>     
+        <div style="width: 100%; margin-bottom: 20px;">
+            <div class="form-group">
+                <input type="text" id="auth-log-username" class="form-input" placeholder="Идентификатор (Username)" autocomplete="off">
+                            <label class="form-label">USERNAME</label>
+            </div>
+            <div class="form-group">
+                <input type="password" id="auth-log-password" class="form-input" placeholder="Ключ доступа (Password)">
+                <label class="form-label">PASSWORD</label>
+            </div>
+            <button class="btn-primary" onclick="RavenApp.Core.login()">ИНИЦИАЛИЗАЦИЯ</button>
+            
+            <button class="btn-text" onclick="RavenApp.UI.navigate('view-register')">
+                Нет узла связи? <span>Создать аккаунт</span>
+            </button>
+        </div>
+    </section>
+
+    <section id="view-register" class="view-container">
+        <div style="margin-top: auto; margin-bottom: 30px;">
+            <h1 class="heading-hero" style="font-size: clamp(40px, 10vw, 56px);">Регистрация</h1>
+            <p class="text-subtitle">Создание нового узла связи.</p>
+            <p class="text-micro">ИСПОЛЬЗУЙ СЛОЖНЫЙ ПАРОЛЬ. ВОССТАНОВЛЕНИЕ НЕВОЗМОЖНО.</p>
+        </div>
+        
+        <div style="width: 100%; margin-bottom: 20px;">
+            <div class="form-group">
+                <input type="text" id="auth-reg-username" class="form-input" placeholder="Уникальный Username (@alias)" autocomplete="off">
+                <label class="form-label">USERNAME</label>
+            </div>
+            <div class="form-group">
+                <input type="text" id="auth-reg-display" class="form-input" placeholder="Отображаемое имя (Никнейм)" autocomplete="off">
+                <label class="form-label">DISPLAY NAME</label>
+            </div>
+            <div class="form-group">
+                <input type="password" id="auth-reg-password" class="form-input" placeholder="Пароль (Мин. 8 символов)">
+                <label class="form-label">PASSWORD</label>
+            </div>
+            <button class="btn-primary" onclick="RavenApp.Core.register()">ГЕНЕРАЦИЯ КЛЮЧЕЙ</button>
+            
+            <button class="btn-text" onclick="RavenApp.UI.navigate('view-login')">
+                Уже есть узел? <span>Подключиться</span>
+            </button>
+        </div>
+    </section>
+
+    <section id="view-mesh" class="view-container">
+        <div id="mesh-peer-list" class="scroller-y">
+            </div>
+    </section>
+
+    <section id="view-chat" class="view-container" style="padding-top: calc(var(--safe-top) + 10px);">
+        <div class="chat-header-bar">
+            <button class="btn-back" onclick="RavenApp.UI.navigate('view-mesh')">←</button>
+            <div class="peer-avatar-wrapper" style="width:40px; height:40px;">
+                <img id="chat-active-avatar" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Peer">
+            </div>
+            <div>
+                <div id="chat-active-name" class="chat-header-name">Соединение...</div>
+                <div id="chat-active-pub" class="chat-header-sub">0x0000...</div>
             </div>
         </div>
+        
+        <div id="chat-message-feed" class="scroller-y chat-feed" style="padding-top: 10px;">
+            </div>
 
         <div class="chat-input-area">
-            <div style="flex:1; position:relative; display:flex; align-items:center;">
-                <input type="text" id="chat-in" class="chat-input" placeholder="Write encrypted message..." onkeypress="if(event.key==='Enter') Core.Actions.Send()">
-                <div style="position:absolute; right:20px; color:var(--text-muted); font-size:10px; font-weight:900;">AES-256</div>
-            </div>
-            <button class="send-btn" onclick="Core.Actions.Send()">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="22" y1="2" x2="11" y2="13"></line>
-                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                </svg>
+            <input type="text" id="chat-input-field" class="chat-text-input" placeholder="Зашифрованное сообщение..." autocomplete="off">
+            <button class="chat-send-btn" onclick="RavenApp.Core.sendMessage()">
+                <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
             </button>
         </div>
     </section>
 
-    <section id="view-set" class="view-frame">
-        <h3 style="font-weight:900; letter-spacing:8px; font-size:12px; text-align:center; margin:40px 0; color:var(--text-muted);">NODE_CONFIGURATION_v19.1</h3>
-        <div style="display:flex; flex-direction:column; align-items:center; padding-bottom:50px;">
-            <div class="config-ava-big" onclick="document.getElementById('f-up').click()">
-                <img id="set-ava-preview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
-                <div class="config-overlay">UPLOAD_AVATAR</div>
-            </div>
-            <input type="file" id="f-up" hidden accept="image/*" onchange="Core.System.HandleImage(this)">
-            
-            <div class="ui-field-wrap" style="max-width:400px; margin:0 auto 35px; width:100%;">
-                <label class="ui-field-label">Display Alias (Public)</label>
-                <input type="text" id="set-nick" class="ui-input" style="text-align:center; font-weight:900; letter-spacing:1px;">
-            </div>
-
-            <div style="width:100%; max-width:400px; display:flex; flex-direction:column; gap:15px;">
-                <button class="ui-btn-primary" onclick="Core.System.SaveProfile()">
-                    <span class="ui-btn-text">Update Identity</span>
-                </button>
-                <button class="ui-btn-primary" style="background:none; border-color:#222; margin-top:10px;" onclick="Core.System.Logout()">
-                    <span class="ui-btn-text" style="color:var(--text-muted); font-size:11px; letter-spacing:3px;">Terminate Session</span>
-                </button>
-            </div>
-
-            <div style="margin-top:60px; padding:20px; border:1px solid #111; border-radius:20px; width:100%; max-width:400px;">
-                <div style="font-size:9px; color:var(--text-muted); margin-bottom:10px; font-weight:800; letter-spacing:1px;">TECHNICAL_INFO</div>
-                <div id="node-pub-info" style="font-family:monospace; font-size:9px; color:#444; word-break:break-all; line-height:1.4;">Connecting to Mesh...</div>
-            </div>
+    <section id="view-settings" class="view-container">
+        <h2 style="margin-top: calc(var(--safe-top) + 60px); text-align: center; letter-spacing: 4px; font-weight: 300;">CONFIG_v19.1</h2>
+        
+        <div class="settings-avatar-edit" onclick="document.getElementById('file-avatar-upload').click()">
+            <img id="settings-avatar-preview" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="">
+        </div>
+        <input type="file" id="file-avatar-upload" accept="image/jpeg, image/png, image/webp" hidden onchange="RavenApp.Core.processAvatar(this)">
+        
+        <div class="form-group" style="margin-top: 20px;">
+            <input type="text" id="settings-display-name" class="form-input" style="text-align: center; font-size: 22px; font-weight: 700;" placeholder="Display Name">
+        </div>
+        
+        <div style="margin-top: auto;">
+            <button class="btn-primary" onclick="RavenApp.Core.saveProfile()">СОХРАНИТЬ ПРОФИЛЬ</button>
+            <button class="btn-text" style="color: var(--accent-primary); border: 1px solid rgba(255,0,28,0.2); border-radius: var(--radius-pill); padding: 15px;" onclick="RavenApp.Core.logout()">УНИЧТОЖИТЬ СЕССИЮ</button>
         </div>
     </section>
 
     <script>
-        /* CORE CONFIGURATION & CONSTANTS */
-        const APP_VERSION = "19.1.0_HEAVY";
-        const PEERS = [
-            'https://gun-manhattan.herokuapp.com/gun',
-            'https://gun-us.herokuapp.com/gun',
-            'https://gun-eu.herokuapp.com/gun'
-        ];
+        const RavenApp = (function() {
+            const STATE = {
+                version: '19.1.0-ULTIMATE',
+                dbPrefix: 'raven_v19_mesh_',
+                userPub: null,
+                activePeer: null,
+                profile: { name: '', img: '' },
+                cache: { messages: new Set(), peers: new Map() },
+                flags: { isInitialized: false, isProcessing: false, isOnline: navigator.onLine }
+            };
 
-        /* INITIALIZE P2P ENGINE */
-        const gun = Gun({ 
-            peers: PEERS, 
-            localStorage: false, 
-            indexedDB: true,
-            retry: 10000 
-        });
+            const gun = Gun({
+                peers: ['https://gun-manhattan.herokuapp.com/gun', 'https://gun-us.herokuapp.com/gun'],
+                localStorage: true, radisk: true
+            });
 
-        const user = gun.user().recall({localStorage: true});
+            const user = gun.user().recall({ sessionStorage: false, localStorage: true });
 
-        /* MAIN LOGIC CONTROLLER */
-        const Core = {
-            state: { 
-                regMode: false, 
-                targetPub: null, 
-                myNick: '', 
-                myImg: null,
-                isBooted: false,
-                chatCache: new Set()
-            },
-
-            Actions: {
-                Auth: async () => {
-                    const uInput = document.getElementById('auth-u');
-                    const pInput = document.getElementById('auth-p');
-                    const nInput = document.getElementById('auth-n');
-
-                    const u = uInput.value.trim().toLowerCase();
-                    const p = pInput.value.trim();
-                    const n = nInput.value.trim();
-
-                    if(!u || p.length < 8) {
-                        uInput.style.borderColor = 'var(--accent-red)';
-                        pInput.style.borderColor = 'var(--accent-red)';
-                        return UI.Toast("ERR: KEY_TOO_SHORT_MIN_8");
-                    }
-
-                    UI.Toast("COMPUTING_AUTH_HASH...");
-                    
-                    try {
-                        /* PBKDF2 HASHING FOR RSA GENERATION */
-                        const hash = await SEA.work(p, u);
-                        
-                        const authCallback = (response) => {
-                            if(response.err) {
-                                UI.Toast("AUTH_ERROR: " + response.err.toUpperCase());
-                                console.error("[CORE] Auth Fail:", response.err);
-                            } else {
-                                if(n) user.get('profile').put({name: n, v: APP_VERSION, ts: Date.now()});
-                                UI.Toast("NODE_IDENTIFIED_SUCCESS");
-                                Core.System.Boot();
-                            }
+            const Utils = {
+                generateId: () => Math.random().toString(36).substring(2, 15),
+                formatTime: (ts) => {
+                    const d = new Date(ts);
+                    return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+                },
+                truncatePub: (pub, length = 16) => pub ? pub.substring(0, length) + '...' : 'Unknown',
+                compressImage: (file) => {
+                    return new Promise((resolve) => {
+                        const reader = new FileReader();
+                        reader.readAsDataURL(file);
+                        reader.onload = (e) => {
+                            const img = new Image();
+                            img.src = e.target.result;
+                            img.onload = () => {
+                                const canvas = document.createElement('canvas');
+                                const MAX_DIM = 400;
+                                let w = img.width, h = img.height;
+                                if (w > h && w > MAX_DIM) { h *= MAX_DIM / w; w = MAX_DIM; }
+                                else if (h > MAX_DIM) { w *= MAX_DIM / h; h = MAX_DIM; }
+                                canvas.width = w; canvas.height = h;
+                                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                                resolve(canvas.toDataURL('image/jpeg', 0.7));
+                            };
                         };
+                    });
+                }
+            };
 
-                        if(Core.state.regMode) {
-                            UI.Toast("CREATING_NEW_IDENTITY...");
-                            user.create(u, hash, (regResponse) => {
-                                if(regResponse.err) {
-                                    return UI.Toast("NODE_EXISTS: USE_LOGIN");
-                                }
-                                user.auth(u, hash, authCallback);
-                            });
-                        } else {
-                            UI.Toast("VERIFYING_CREDENTIALS...");
-                            user.auth(u, hash, authCallback);
-                        }
-                    } catch (cryptoError) {
-                        UI.Toast("CRYPTO_ENGINE_CRASH");
-                        console.error("[CORE] Critical SEA Error:", cryptoError);
-                    }
-                }
-            }
-        };
-                    System: {
-                Boot: () => {
-                    if(Core.state.isBooted) return;
-                    Core.state.isBooted = true;
-                    UI.GoTo('view-list');
-                    UI.Toast("NODE_ONLINE_V19.1");
-                    user.get('profile').on(d => {
-                        if(!d) return;
-                        Core.state.myNick = d.name;
-                        Core.state.myImg = d.img;
-                        document.getElementById('my-ava-mini').src = d.img || '';
-                        document.getElementById('set-ava-preview').src = d.img || '';
-                        document.getElementById('set-nick').value = d.name || '';
-                        document.getElementById('node-pub-info').innerText = "PUB_KEY: " + user.is.pub;
-                    });
-                    Core.System.Pulse();
-                    setInterval(Core.System.Pulse, 15000);
-                    UI.SyncMesh();
+            const UI = {
+                navigate: (id) => {
+                    document.querySelectorAll('.view-container').forEach(el => el.classList.remove('active'));
+                    document.getElementById(id).classList.add('active');
                 },
-                Pulse: () => {
-                    if(!user.is) return;
-                    gun.get('raven_mesh_v19_1').get(user.is.pub).put({
-                        name: Core.state.myNick || user.is.alias,
-                        img: Core.state.myImg,
-                        last: Date.now(),
-                        pub: user.is.pub,
-                        v: APP_VERSION
-                    });
+                toast: (msg, type = 'normal') => {
+                    const rack = document.getElementById('toast-rack');
+                    const el = document.createElement('div');
+                    el.className = `sys-toast ${type}`;
+                    el.innerText = msg;
+                    rack.appendChild(el);
+                    setTimeout(() => el.remove(), 3000);
                 },
-                HandleImage: (input) => {
-                    const file = input.files[0];
-                    if(!file) return;
-                    if(file.size > 200000) return UI.Toast("ERR: IMAGE_TOO_LARGE_MAX_200KB");
-                    UI.Toast("OPTIMIZING_IMAGE...");
-                    const reader = new FileReader();
-                    reader.onloadend = () => {
-                        const img = new Image();
-                        img.src = reader.result;
-                        img.onload = () => {
-                            const canvas = document.createElement('canvas');
-                            const ctx = canvas.getContext('2d');
-                            const maxW = 200, maxH = 200;
-                            let w = img.width, h = img.height;
-                            if (w > h) { if (w > maxW) { h *= maxW / w; w = maxW; } }
-                            else { if (h > maxH) { w *= maxH / h; h = maxH; } }
-                            canvas.width = w; canvas.height = h;
-                            ctx.drawImage(img, 0, 0, w, h);
-                            Core.state.myImg = canvas.toDataURL('image/jpeg', 0.7);
-                            document.getElementById('set-ava-preview').src = Core.state.myImg;
-                            UI.Toast("IMAGE_READY");
-                        };
-                    };
-                    reader.readAsDataURL(file);
-                },
-                SaveProfile: () => {
-                    const newNick = document.getElementById('set-nick').value.trim();
-                    if(!newNick) return UI.Toast("ERR: EMPTY_ALIAS");
-                    user.get('profile').put({
-                        name: newNick,
-                        img: Core.state.myImg,
-                        updated: Date.now()
-                    });
-                    UI.Toast("IDENTITY_SYNCHRONIZED");
-                    setTimeout(() => UI.GoTo('view-list'), 1000);
-                },
-                Logout: () => {
-                    UI.Toast("TERMINATING_SESSION...");
-                    user.leave();
-                    setTimeout(() => location.reload(), 1500);
-                },
-                Send: async () => {
-                    const input = document.getElementById('chat-in');
-                    const rawText = input.value.trim();
-                    if(!rawText || !Core.state.targetPub) return;
-                    try {
-                        UI.Toast("ENCRYPTING...");
-                        const secret = await SEA.secret(user._.sea, Core.state.targetPub);
-                        const encrypted = await SEA.encrypt(rawText, secret);
-                        const msgId = Gun.text.random(16);
-                        user.get('inbox_v19_1').get(Core.state.targetPub).get(msgId).put({
-                            body: encrypted,
-                            from: user.is.pub,
-                            time: Date.now(),
-                            id: msgId
-                        });
-                        input.value = '';
-                        UI.Toast("SENT_SECURELY");
-                        const box = document.getElementById('chat-messages');
-                        box.scrollTop = box.scrollHeight;
-                    } catch(e) {
-                        UI.Toast("CRYPTO_FAILURE");
-                        console.error(e);
-                    }
-                }
-            },
-            Interface: {
-                RenderBubble: (text, isMe, id) => {
-                    if(document.getElementById('msg-' + id)) return;
-                    const container = document.getElementById('chat-messages');
+                setLoader: (s) => document.getElementById('loader-overlay').classList[s?'add':'remove']('active'),
+                appendMessage: (d, mine) => {
+                    const feed = document.getElementById('chat-message-feed');
                     const b = document.createElement('div');
-                    b.id = 'msg-' + id;
-                    b.className = `bubble ${isMe ? 'msg-sent' : 'msg-received'}`;
-                    b.innerHTML = `
-                        <div style="font-size:15px; word-break:break-word;">${text}</div>
-                        <div style="font-size:8px; opacity:0.5; margin-top:8px; text-align:right;">
-                            ${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                        </div>
-                    `;
-                    container.appendChild(b);
-                    container.scrollTop = container.scrollHeight;
+                    b.className = `message-bubble ${mine?'is-mine':'is-peer'}`;
+                    b.innerHTML = `<div>${d.text}</div><span class="message-meta">${Utils.formatTime(d.time)}</span>`;
+                    feed.appendChild(b);
+                    feed.scrollTop = feed.scrollHeight;
                 }
-            }
-        };
-                    UI: {
-                GoTo: (id) => {
-                    const views = document.querySelectorAll('.view-frame');
-                    views.forEach(v => {
-                        v.classList.remove('active');
-                        v.style.display = 'none';
-                    });
-                    const target = document.getElementById(id);
-                    target.style.display = 'flex';
-                    setTimeout(() => target.classList.add('active'), 50);
-                },
+            };
 
-                Toast: (msg) => {
-                    const t = document.getElementById('sys-toast');
-                    t.innerText = `[SYS] ${msg}`;
-                    t.style.top = '40px';
-                    setTimeout(() => { t.style.top = '-120px'; }, 3500);
+            const Security = {
+                encryptE2E: async (t, p) => {
+                    const s = await SEA.secret(user._.sea, p);
+                    return await SEA.encrypt(t, s);
                 },
+                decryptE2E: async (e, p) => {
+                    const s = await SEA.secret(user._.sea, p);
+                    return await SEA.decrypt(e, s);
+                }
+            };
 
-                SwitchMode: () => {
-                    Core.state.regMode = !Core.state.regMode;
-                    const extra = document.getElementById('reg-extra');
-                    extra.style.display = Core.state.regMode ? 'block' : 'none';
-                    UI.Toast(Core.state.regMode ? "MODE: IDENTITY_CREATE" : "MODE: NODE_AUTH");
+            const Network = {
+                startHeartbeat: () => {
+                    setInterval(() => {
+                        if (user.is) gun.get(`${STATE.dbPrefix}global_mesh`).get(user.is.pub).put({
+                            name: STATE.profile.name || user.is.alias,
+                            img: STATE.profile.img || '',
+                            last: Date.now(),
+                            pub: user.is.pub
+                        });
+                    }, 15000);
                 },
-
-                SyncMesh: () => {
-                    const container = document.getElementById('mesh-container');
-                    console.log("[CORE] Mesh Sync Started...");
-                    
-                    gun.get('raven_mesh_v19_1').map().on((data, pub) => {
-                        if(!data || pub === user.is.pub) return;
-                        
-                        let card = document.getElementById('n-' + pub);
-                        if(!card) {
+                syncMesh: () => {
+                    gun.get(`${STATE.dbPrefix}global_mesh`).map().on((data, pub) => {
+                        if (!data || pub === user.is.pub) return;
+                        STATE.cache.peers.set(pub, data);
+                        let card = document.getElementById(`peer-${pub}`);
+                        if (!card) {
                             card = document.createElement('div');
-                            card.id = 'n-' + pub;
-                            card.className = 'mesh-node-card';
-                            container.appendChild(card);
+                            card.id = `peer-${pub}`;
+                            card.className = 'peer-card';
+                            document.getElementById('mesh-peer-list').appendChild(card);
                         }
-
-                        const isOnline = data.last > (Date.now() - 40000);
-                        card.innerHTML = `
-                            <div class="node-avatar-wrapper">
-                                <img src="${data.img || 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='}">
-                                <div class="node-status-indicator ${isOnline ? 'online' : ''}"></div>
-                            </div>
-                            <div class="node-info">
-                                <div class="node-name">${data.name || 'Anonymous Node'}</div>
-                                <div class="node-meta">ID: ${pub.slice(0,12)}... • V${data.v || '19.1'}</div>
-                            </div>
-                            <div style="font-size:10px; color:var(--accent-red); font-weight:900;">${isOnline ? 'LIVE' : 'OFF'}</div>
-                        `;
-
-                        card.onclick = () => {
-                            Core.state.targetPub = pub;
-                            document.getElementById('peer-name-chat').innerText = data.name || 'Peer';
-                            document.getElementById('peer-ava-chat').src = data.img || '';
-                            UI.GoTo('view-chat');
-                            UI.ListenChat(pub);
-                        };
+                        const online = (Date.now() - data.last) < 45000;
+                        card.innerHTML = `<div class="peer-avatar-wrapper"><img src="${data.img||''}"><div class="peer-status-dot ${online?'is-online':''}"></div></div><div class="peer-info"><div class="peer-name">${data.name}</div><div class="peer-key">${pub.slice(0,12)}...</div></div>`;
+                        card.onclick = () => Core.openChat(pub, data);
                     });
                 },
-
-                ListenChat: (peerPub) => {
-                    const box = document.getElementById('chat-messages');
-                    box.innerHTML = '<div style="text-align:center; padding:20px; font-size:10px; color:#333;">SECURE_HANDSHAKE_COMPLETED</div>';
-                    
-                    const messageHandler = async (msg, id) => {
-                        if(!msg || !msg.body || Core.state.chatCache.has(id)) return;
-                        Core.state.chatCache.add(id);
-
-                        try {
-                            const secret = await SEA.secret(user._.sea, peerPub);
-                            const decrypted = await SEA.decrypt(msg.body, secret);
-                            
-                            if(decrypted) {
-                                Core.Interface.RenderBubble(
-                                    decrypted, 
-                                    msg.from === user.is.pub, 
-                                    id
-                                );
-                            }
-                        } catch(e) {
-                            console.error("[CRYPTO] Decryption Error:", e);
-                        }
+                listenChat: (peer) => {
+                    const handler = async (msg, id) => {
+                        if (!msg || STATE.cache.messages.has(id)) return;
+                        STATE.cache.messages.add(id);
+                        const txt = await Security.decryptE2E(msg.enc, peer);
+                        if (txt) UI.appendMessage({text: txt, time: msg.ts}, msg.from === user.is.pub);
                     };
-
-                    // Слушаем входящие от собеседника и свои отправленные
-                    user.get('inbox_v19_1').get(peerPub).map().once(messageHandler);
-                    gun.user(peerPub).get('inbox_v19_1').get(user.is.pub).map().once(messageHandler);
+                    user.get(`${STATE.dbPrefix}inbox_v2`).get(peer).map().on(handler);
+                    gun.user(peer).get(`${STATE.dbPrefix}inbox_v2`).get(user.is.pub).map().on(handler);
                 }
-            }
-        };
+            };
 
-        /* ПРОВЕРКА СОСТОЯНИЯ ПРИ ЗАГРУЗКЕ */
-        window.addEventListener('DOMContentLoaded', () => {
-            console.log("[RAVEN] System Initializing...");
-            if(user.is) {
-                Core.System.Boot();
-            } else {
-                UI.Toast("WAITING_FOR_NODE_IDENTITY");
-            }
-        });
+            const Core = {
+                login: async () => {
+                    UI.setLoader(true);
+                    const u = document.getElementById('auth-log-username').value, p = document.getElementById('auth-log-password').value;
+                    const h = await SEA.work(p, u);
+                    user.auth(u, h, a => a.err ? (UI.setLoader(false), UI.toast(a.err, 'error')) : Core.boot());
+                },
+                register: async () => {
+                    UI.setLoader(true);
+                    const u = document.getElementById('auth-reg-username').value, n = document.getElementById('auth-reg-display').value, p = document.getElementById('auth-reg-password').value;
+                    const h = await SEA.work(p, u);
+                    user.create(u, h, a => a.err ? (UI.setLoader(false), UI.toast(a.err, 'error')) : user.auth(u, h, () => {
+                        user.get('profile').put({name: n || u}, Core.boot);
+                    }));
+                },
+                boot: () => {
+                    STATE.userPub = user.is.pub;
+                    UI.setLoader(false);
+                    document.getElementById('global-nav').style.display = 'flex';
+                    UI.navigate('view-mesh');
+                    user.get('profile').on(d => { if(d){ STATE.profile=d; document.getElementById('nav-my-avatar').src=d.img||''; document.getElementById('settings-avatar-preview').src=d.img||''; document.getElementById('settings-display-name').value=d.name||''; }});
+                    Network.startHeartbeat(); Network.syncMesh();
+                },
+                openChat: (p, d) => {
+                    STATE.activePeer = p;
+                    document.getElementById('chat-active-name').innerText = d.name;
+                    document.getElementById('chat-active-avatar').src = d.img || '';
+                    UI.navigate('view-chat');
+                    Network.listenChat(p);
+                },
+                sendMessage: async () => {
+                    const i = document.getElementById('chat-input-field'), t = i.value;
+                    if (!t) return; i.value = '';
+                    const enc = await Security.encryptE2E(t, STATE.activePeer);
+                    user.get(`${STATE.dbPrefix}inbox_v2`).get(STATE.activePeer).get(Utils.generateId()).put({enc, from: user.is.pub, ts: Date.now()});
+                },
+                processAvatar: async (el) => {
+                    const b64 = await Utils.compressImage(el.files[0]);
+                    STATE.profile.img = b64;
+                    document.getElementById('settings-avatar-preview').src = b64;
+                },
+                saveProfile: () => {
+                    user.get('profile').put({name: document.getElementById('settings-display-name').value, img: STATE.profile.img}, () => UI.toast("ОБНОВЛЕНО"));
+                },
+                logout: () => { user.leave(); location.reload(); }
+            };
+
+            return { init: () => { if(user.is) Core.boot(); else UI.navigate('view-login'); }, Core, UI };
+        })();
+
+        document.addEventListener('DOMContentLoaded', RavenApp.init);
     </script>
 </body>
 </html>
